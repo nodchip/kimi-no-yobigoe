@@ -3,10 +3,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>君の呼び声 ―雨の足音―｜雨のホーム</title>
+<link rel="stylesheet" href="dialogue.css">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#081629;color:#f6faff;font:16px/1.55 system-ui,sans-serif}
-main{position:relative;height:100dvh;min-height:330px;isolation:isolate;overflow:hidden;--pad:clamp(14px,4vw,75px)}
+main{position:relative;height:100dvh;min-height:320px;isolation:isolate;overflow:hidden;--pad:clamp(14px,4vw,75px)}
+main.loading{visibility:hidden}
+main.loading #message{visibility:visible}
 canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-2;touch-action:manipulation}
 main:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(#030c1cdb,transparent 23%,transparent 72%,#030b1cf2)}
 header,.row,nav,#controls,.dock{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -27,13 +30,19 @@ summary{cursor:pointer;padding:10px 14px;margin:12px 0;color:#acebe7}
 #reset{color:#ffc4b9}
 #close{display:block;width:100%;background:#b0f2ee;color:#10273f}
 button:hover,button:focus-visible,summary:hover{background:#214f63;border-color:#a4f7ff}
+#actions button:focus-visible{outline:3px solid #ffdf8e;outline-offset:2px}
 .row{padding:1.5vh var(--pad);text-shadow:0 2px 5px #020911}
 .meter{width:min(32vw,370px);font-weight:650}
+#regen{font-size:.85em;color:#adfff2}
 .meter b{float:right;font-size:.83em;line-height:1.9;font-variant-numeric:tabular-nums}
 meter{display:block;width:100%;height:7px;appearance:none;background:#0c1728;border:0;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px #d3f6ff4a}
 meter::-webkit-meter-bar{background:none;border:0}
 meter::-webkit-meter-optimum-value{background:var(--tint)}
 meter::-moz-meter-bar{background:var(--tint)}
+#enemyBar{display:block;position:relative;clear:both}
+#counterLoss{position:absolute;inset-block:0;background:#baffff;box-shadow:0 0 8px #80eeff;transform-origin:left;pointer-events:none}
+#prompt .incoming{color:#ffdb84}
+#prompt .aim{color:#a2ffff}
 #turn{--accent:#a0f7ed;--shade:#157987;text-align:center;white-space:nowrap;line-height:1.3}
 #turn[data-side="enemy"]{--accent:#ffc0aa;--shade:#aa4137}
 #round{font-size:14px;letter-spacing:.06em}
@@ -51,9 +60,9 @@ meter::-moz-meter-bar{background:var(--tint)}
 .dock button{pointer-events:auto}
 #message{padding:12px 18px;max-width:42%;background:linear-gradient(90deg,#08152eee,#0c193388);border-left:3px solid #ffce87;font-size:clamp(15px,1.26vw,20px);text-shadow:0 1px 3px black}
 strong{display:block;color:#ffdb9d;margin-bottom:4px;letter-spacing:.14em}
-#commands{width:min(51vw,620px)}
+#commands{width:min(51vw,620px);margin-left:auto}
 nav{align-items:stretch}
-#prompt{color:#d2eef9;font-size:14px;margin-bottom:7px;text-shadow:0 1px 5px black}
+#prompt{color:#d2eef9;font-size:14px;margin-bottom:7px;text-shadow:0 1px 5px black;text-wrap:balance}
 nav button{flex:1;font-weight:650;padding:12px 2px;font-size:clamp(16px,1.3vw,20px);background:linear-gradient(#193757ed,#0a1c36ed);border-top:2px solid #86dbe3}
 nav button:hover{background:#235671}
 nav span{display:block;color:#b3d6e3;font-size:13px;font-weight:400}
@@ -148,37 +157,53 @@ article p{margin:0 0 14px}
  #hit,#next{padding:5px 12px}
  #cue{bottom:18%;font-size:12px}
 }
+body[data-final] :is(canvas,#hit){touch-action:none;user-select:none;-webkit-touch-callout:none}
+body[data-final] #enemy{--tint:#a3e6ff}
+body[data-final=wave] #hit{background:#dbd0ff}
+body[data-final=wave] #hit.held{background:#fdfaff;box-shadow:0 0 28px #c6a7ff}
+body[data-final=rain] :is(header,.row),body[data-final=answer] :is(header,.row){visibility:hidden}
+:root{--side:clamp(18px,4vw,76px);--ice:#b8fff4;--sun:#ffda9c;--serif:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif}
+@keyframes rec{50%{opacity:.26}}
+#next.proceed{position:fixed;right:var(--side);bottom:3%;min-width:0;min-height:0;margin:0;padding:0;border:0;background:none;font-weight:400}
+#next.proceed:hover #more{color:white;text-decoration:underline}
+@media(max-height:540px) and (orientation:landscape){#next.proceed{bottom:1.5%}}
+@media(max-width:760px){.dock:has(#next.proceed) #message{max-width:calc(100% - 65px)}}
+#waveOutcome{position:absolute;left:50%;top:51%;transform:translate(-50%,-50%);width:max-content;padding:.45em 1.4em;text-align:center;background:#051128ef;color:var(--ice);font-weight:700;font-size:clamp(18px,3vw,32px);border-block:2px solid;letter-spacing:.08em}
+body[data-final=impact] #waveOutcome{color:#ffb9ac}
 </style>
-<main>
+<main class="loading">
 <header><div><small>澪京駅　／　二番線</small><h1>雨のホーム</h1></div>
 <button id="repeatAttack" hidden aria-keyshortcuts="R" style="margin-left:auto">同じ攻撃を練習 <kbd>R</kbd></button>
-<button id="hint" aria-label="設定と操作方法" aria-haspopup="dialog" title="設定と操作方法">
+<button id="hint" aria-label="設定と操作方法・戦闘速度" aria-haspopup="dialog" aria-keyshortcuts="Escape" title="設定と操作方法（Esc）">
 <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
 <path d="M10 2h4l.6 2.6 2.2 1.3 2.6-.8 2 3.5-2 1.9v3l2 1.9-2 3.5-2.6-.8-2.2 1.3L14 22h-4l-.6-2.6-2.2-1.3-2.6.8-2-3.5 2-1.9v-3l-2-1.9 2-3.5 2.6.8 2.2-1.3Z"/><circle cx="12" cy="12" r="3.4"/></svg>
-</button><span id="retryGuide" hidden>速度を変える →</span></header>
+<span id="retryGuide" hidden>速度を変える →</span></button></header>
 <section>
 <div class="row">
-<div class="meter" style="--tint:#85e6e3">澪 <b id="hp"></b><meter id="ally" aria-label="澪のHP"></meter></div>
+<div class="meter" style="--tint:#85e6e3">澪 <b id="hp"></b><span id="regen" hidden>自動回復</span><meter id="ally" aria-label="澪のHP"></meter></div>
 <div id="turn" role="status" aria-atomic="true"><div id="round"></div><span id="side"></span><div id="turnBanner" aria-hidden="true" hidden></div></div>
-<div class="meter" style="--tint:#ff998e"><span id="form"></span> <b id="foe"></b><meter id="enemy" aria-label="魔物のHP"></meter></div>
+<div class="meter" style="--tint:#ff998e"><span id="form"></span> <b id="foe"></b><span id="enemyBar"><meter id="enemy" aria-label="魔物のHP"></meter><span id="counterLoss" hidden></span></span></div>
 </div>
 <canvas width="1440" height="960" aria-label="澪京駅のホーム"></canvas>
 </section>
 <div class="dock"><div id="message" aria-live="polite"><strong id="speaker"></strong><span id="line"></span></div>
 <div id="commands"><div id="prompt">COMMAND</div>
 <nav id="actions" aria-label="玲央の行動">
-<button id="ward" aria-keyshortcuts="1"><kbd>1</kbd>防壁<span>反射しやすくなる</span></button>
+<button id="ward" aria-keyshortcuts="1"><kbd>1</kbd>防壁<span id="wardText">反射しやすくなる</span></button>
 <button id="heal" aria-keyshortcuts="2"><kbd>2</kbd>手を温める<span id="healText"></span></button>
 <button id="strike" aria-keyshortcuts="3"><kbd>3</kbd>爪で払う<span id="strikeText"></span></button>
 </nav></div>
-<button id="hit" hidden aria-label="反射" aria-keyshortcuts="Space">REFLECT <kbd>SPACE</kbd>
+<button id="hit" hidden aria-label="反射" aria-keyshortcuts="Space"><span id="hitLabel">REFLECT</span> <kbd>SPACE</kbd>
 <svg width="21" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 10a6 6 0 1 1 9 0M9 14V7a1.6 1.6 0 0 1 3.2 0v5l5 1.5q3 1 2 4L18 22H9l-5-6q-1-3 2-2l3 2"/></svg></button>
 <button id="next" hidden aria-label="もう一度遊ぶ">RETRY</button>
 </div><button id="resume" hidden aria-label="再開">RESUME</button>
-<div id="cue" hidden>光が結晶に重なったら REFLECT</div>
+<div id="cue" hidden>金のしずくが結晶に重なったら REFLECT</div>
+<div id="waveOutcome" role="status" hidden></div>
+<div id="say" aria-live="polite" hidden><div id="who"></div><p id="words"></p></div>
 <div id="help" hidden><article role="dialog" aria-label="設定と操作方法" aria-modal="true">
 <div id="controls"><label id="encounter">BATTLE <select id="size" aria-label="再スタート時の敵の数"><option value="1">1体・変身</option><option value="2" selected>2体・通常戦</option><option value="3">3体・通常戦</option><option value="4">4体・特殊戦</option></select></label>
 <label>SPEED <select id="speed" aria-label="戦闘速度"><option value="1">×1.0</option><option value=".75">×0.75</option><option value=".5">×0.5</option></select></label>
+<button id="battleMix" hidden aria-haspopup="dialog">全体設定</button>
 <button id="reset" aria-label="最初からやり直す">RESTART</button></div>
 <p>敵の数を変えるには、BATTLEで選んでからRESTARTを押してください。</p>
 <details id="guide"><summary>HELP</summary>
@@ -216,1177 +241,918 @@ article p{margin:0 0 14px}
 </svg>
 <p>敵は<b>金のしずく</b>で攻撃してくる。</p>
 <p>中央の結晶に重なったら<b>タップか Space</b> で反射。最初の一押しが少しずれると防御、大きくずれると澪が傷つく。</p>
-<p>反射したしずくが戻ってきたら、もう一度。<br><b>連続で反射</b>すると、敵に大ダメージ！</p>
+<p>戻ってきたら、もう一度。<b>連続で反射</b>すると大ダメージ！<br>途中で外しても、反射した分は敵に返せる。</p>
 </section>
 </div>
 <button id="continueTutorial"></button>
 </dialog>
 <script src="art/mio-scene.js"></script>
-<script>
-const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),c=canvas.getContext('2d')
-// 物語の中でのみ編成と会話を固定する。単独で開いたときは従来どおり。
-const chapter=window.parent!==window && /^\?story=(crow|butterfly)$/.exec(window.location?.search)?.[1]
-const rescue=chapter==='butterfly'
-if(chapter){
- $('encounter').hidden=true
- $('guide').previousElementSibling.textContent='SPEEDで戦闘速度を変更できます。RESTARTでこの戦闘を最初からやり直せます。'
- for(const p of $('guide').querySelectorAll('p'))p.hidden=true
- $('guide').append($('review'))
- $('review').hidden=false
-}
-const bannerMs=800,castMs=1200,hitAt=castMs/2,callMs=510,launchAt=1040,returnMs=200
-// 直撃と初反射を同じ一撃分とし、澪の体力は直撃3回分。
-const blow=20,maxHp=3*blow
-$('ally').max=maxHp
-let platform,mioSheet,reoSheet,portrait,cutIn=false
-let rearPlatform,rearView
-let wardSheet,parrySheet,returnSheet
-const foeSheets=[]
-const closeup=document.createElement('canvas')
-closeup.width=1280;closeup.height=720
-async function loadSheet(name){
- const img=new Image()
- img.src='art/'+name+'.webp'
- await img.decode()
- return img
-}
-async function loadArt(){
- ;[platform,mioSheet,reoSheet]=await Promise.all(['platform-battle','mio-battle','reo-battle'].map(loadSheet))
- resize()
-}
-const counts=[[1,1,1,1],[1,2,4,4],[1,1,1,1,1,1]]
-const forms=['雨鴉','夜光蝶','三つ首の蛇']
-const origins=[[-Math.PI/2],[-Math.PI/2],[-Math.PI/2,-2.55,-.59]]
-const tau=2*Math.PI,clamp=v=>Math.max(0,Math.min(1,v))
-let hp,turn,mode,phase,t=0,last=0,flights,bonus,combo,amount,pulse,particles,release
-let foes,attacker,target,slots
-let practice
-function selectTarget(foe){
- target=foe
- $('strikeText').textContent=foes.length===1?'敵を攻撃':foe.tag+' を攻撃'
-}
-let started,damage,guarded,action,timing,paused=false,firstHint=true
-const tutorial=$('tutorial'),seen=new Set()
-function openTutorial(ally){
- const review=!$('help').hidden
- tutorial.setAttribute('data-side',ally?'ally':'enemy')
- $('tutorialTitle').textContent=ally?'味方のターン':'敵のターン'
- $('allyLesson').hidden=!ally
- $('enemyLesson').hidden=ally
- $('continueTutorial').textContent=review?'ヘルプに戻る':ally?'行動を選ぶ':'構える'
- tutorial.showModal()
- $('lessonBody').scrollTop=0
-}
-function closeTutorial(){
- tutorial.close()
- last=performance.now()
-}
-$('reviewAlly').onclick=()=>openTutorial(true)
-$('reviewEnemy').onclick=()=>openTutorial(false)
-$('continueTutorial').onclick=closeTutorial
-tutorial.oncancel=e=>{e.preventDefault();closeTutorial()}
-function showEnemyHp(){
- $('foe').textContent=attacker.hp+' / '+attacker.max
- $('enemy').max=attacker.max;$('enemy').value=attacker.hp
-}
-function showAllyHp(){
- $('hp').textContent=hp+' / '+maxHp;$('ally').value=hp
-}
-function show(state,speaker='',line=''){
- phase=state;started=t
- if(state==='cast'||state==='allyTurn'&&turn===1)practice=null
- $('repeatAttack').hidden=!practice||!['impact','allyTurn','plan','lost'].includes(state)
- // 読み込みが遅れたカットを途中のコマから割り込ませない。
- cutIn=!!portrait&&((state==='cast'&&turn===1)||state==='won')
- const announce=state==='allyTurn'||state==='enemyTurn'
- const banner=$('turnBanner')
- banner.hidden=!announce
- if(announce){
-   const ally=state==='allyTurn'
-   $('turn').setAttribute('data-side',ally?'ally':'enemy')
-   $('side').textContent=ally?'PLAYER':'ENEMY'
-   banner.textContent=$('side').textContent+' TURN'
-   banner.style.opacity=0
- }else if(state==='won'||state==='lost')$('side').textContent=''
- $('message').hidden=!line
- $('commands').hidden=state!=='plan'
- $('heal').disabled=hp===maxHp
- $('healText').textContent=hp===maxHp?'HP満タン':'澪を回復'
- showAllyHp()
- if(state!=='impact'||!release.length)showEnemyHp()
- $('round').textContent='TURN '+String(turn).padStart(2,'0')
- $('cue').hidden=state!=='active'||!firstHint
- if(rescue&&firstHint)$('cue').textContent='同時に重なったら、一度でまとめて反射'
- if(state==='active'&&!chapter)firstHint=false
- $('form').textContent=foes.length===1?forms[mode]:attacker.tag+' '+forms[mode]
- $('speaker').textContent=speaker;$('line').textContent=line
- $('hint').disabled=!['plan','won','lost'].includes(state)
- $('hit').hidden=state!=='active'
- $('next').hidden=state!=='won'&&state!=='lost'
- $('retryGuide').hidden=!chapter||state!=='lost'
- if(chapter&&!$('next').hidden){
-   $('next').textContent=state==='won'?'NEXT  ›':'RETRY'
-   const shortcut=document.createElement('kbd')
-   shortcut.textContent='SPACE'
-   $('next').append(' ',shortcut)
-   $('next').setAttribute('aria-keyshortcuts','Space Enter')
-   $('next').setAttribute('aria-label',state==='won'?'次の場面へ':'この戦闘をやり直す')
- }
- $('speed').disabled=$('hint').disabled
- canvas.setAttribute('aria-label',state==='active'?'結晶に重なったら反射':forms[mode]+'と対峙する玲央')
-}
-function plan(){
- turn++
- const start=foes.indexOf(attacker)+1
- attacker=foes.slice(start).concat(foes.slice(0,start)).find(f=>f.hp)
- if(!chapter&&foes.length===1)attacker.type=(turn-1)%3
- mode=attacker.type
- selectTarget(attacker)
- flights=[];particles=[];release=[];pulse=-1000;bonus=combo=amount=damage=0;guarded=false
- timing=''
- if(turn>=3)hp=Math.min(maxHp,hp+blow/4)
- show('allyTurn')
-}
-function choose(){
- const lines=rescue?
-   ['大丈夫です。私、けっこう力持ちなんです。','駅員さん！　けがしてるんです、この人！','……ああ、よかった。駅員さん、来てくれた。']:
-   chapter?['玲央……けが、してない？','……うん。私も、ちょっと怖い。','あの子、駅員さんの手、ぎゅっと握ってる。']:
-   ['迷子を階段まで連れていくね。玲央、道を守って！','階段まであと少し。そこ、滑るから気をつけて。','迷子は駅員さんに預けたよ。私も手伝うね。']
- const line=lines[turn-1]||(chapter?'':['玲央、こっちは大丈夫。まだいけるよ。','あの羽……さっきと同じだね。','私も見てる。焦らないで。'][mode])
- show('plan',line?'澪':'',line)
-}
-function reset(){
- // 4連続反射で8撃分。蝶は同時反射で倍、変身戦は鴉→蝶→蛇の4・4・3連。
- const units=[8,16,16,8],size=Number($('size').value)
- const team=chapter?[units[rescue?1:0]]:size===1?[8+16+4]:units.slice(0,size)
- foes=team.map((n,i)=>({max:n*blow,hp:n*blow,type:rescue?1:i%3,tag:'ABCD'[i]}))
- attacker=null;slots=[]
- paused=false;$('resume').hidden=true;hp=maxHp;turn=t=0;last=performance.now();plan()
-}
-function act(choice){
- if(tutorial.open||phase!=='plan'||(choice==='heal'&&hp===maxHp))return
- action=choice
- last=performance.now()
- show('cast','玲央',reply())
-}
-function battleSound(cue){
- if(window.parent&&window.parent!==window)
-   window.parent.postMessage({type:'battleSound',cue,combo},location.origin==='null'?'*':location.origin)
-}
-function resolveAction(){
- battleSound(action)
- if(action==='ward')bonus=60
- if(action==='heal')hp=Math.min(maxHp,hp+blow/2)
- if(action==='strike')target.hp=Math.max(0,target.hp-blow/2)
- showAllyHp()
- showEnemyHp()
-}
-function reply(){
- if(chapter==='crow'&&turn===1)return '〈うん。平気だよ〉'
- if(chapter)return action==='heal'?'〈……冷たい〉':''
- return {ward:'僕の後ろに！',heal:'澪、手を貸して。',strike:'こっちだ！'}[action]
-}
-function launch(){
- if(!chapter)practice={attacker,enemyHp:attacker.hp,hp,turn,mode,bonus}
- flights=origins[mode].map((from,i)=>({start:t,at:t+(mode===0?2050:1750)+i*540,from,index:i,out:0}))
- show('active')
-}
-$('repeatAttack').onclick=()=>{
- if($('repeatAttack').hidden)return
- ;({attacker,hp,turn,mode,bonus}=practice)
- attacker.hp=practice.enemyHp
- attacker.type=mode
- selectTarget(attacker)
- flights=[];particles=[];release=[];pulse=-1000;combo=amount=damage=0;guarded=false;timing=''
- last=performance.now()
- $('side').textContent='ENEMY'
- $('turn').setAttribute('data-side','enemy')
- rearView=rearPlatform
- show('windup')
-}
-function finish(){
- flights=[]
- attacker.hp=Math.max(0,attacker.hp-amount)
- if(!timing)practice=null
- show('impact')
-}
-function settle(){
- if(foes.every(f=>!f.hp)){
-   let line=turn<3?'道が開いた！　この子も一緒に外へ出られるよ。':'ありがとう、玲央。みんな無事だよ。'
-   if(chapter)line=turn<3?'……もう、目、開けていいよ。':'あの子、階段で手を振ってる。'
-   if(rescue)line=turn<3?'足、痛みますか？':'……あの人、やっと座れたね。'
-   show('won','澪',line)
- }
- else if(!hp)show('lost','澪',chapter?'……足に、力が入らない。':'ごめん、もう動けない……。')
- else plan()
-}
-function windowMs(){return 120+bonus-combo*15}
-function guardMs(){return 240+bonus}
-function point(f,now){
- const age=now-f.start,back=age<f.out
- let a=f.from,r
- if(back){
-   const u=clamp(age/f.out)
-   r=200*(1-(1-u)**2)
- }else{
-   const u=(age-f.out)/(f.at-f.start-f.out)
-   const z=clamp(u),i=f.index
-   const w=mode===2?i:mode===1&&combo>=2?1:0
-   const split=clamp((z-.18)/.44)
-   a+=(f.turn||0)*split*split*(3-2*split)
-   const q=f.turn?clamp((z-.18)/.82):z
-   if(w===1)a+=.65*Math.sin(Math.PI*q)
-   if(w===2)a+=.19*Math.asin(Math.sin(q*5*Math.PI))
-   if(w===3)a-=.6*Math.sin(Math.PI*q)
-   const ease=w===1?.67:w===2?-.38:w===3?.35:0
-   r=200*(1-u+ease*q*(1-q)*(f.turn?.82:1))
- }
- return [Math.cos(a)*r,Math.sin(a)*r]
-}
-const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')
-function burst(x,y,n,base){
- if(reducedMotion?.matches)return
- for(let i=0;i<n;i++){
-   const a=i*tau/n,s=40+(i*73)%155
-   particles.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,born:t,h:i%4?base+i*17%60:45})
- }
-}
-function judge(delta,timeout=false){
- if(timeout||Math.abs(delta)>windowMs()){
-   timing=delta<0?'EARLY':'LATE'
-   if(!combo){
-     guarded=!timeout&&Math.abs(delta)<=guardMs()
-     damage=guarded?blow/4:blow
-     hp=Math.max(0,hp-damage)
-     battleSound(guarded?'guard':'damage')
-   }
-   finish();return
- }
- const group=flights.filter(f=>f.at===flights[0].at)
- flights=flights.slice(group.length)
- combo++;pulse=t
- battleSound('reflect')
- firstHint=false
- $('cue').hidden=true
- const factor=group.length===4?2:group.length===2?1.5:1
- amount=blow*2**(combo-1)*factor
- const done=combo===counts[mode].length||amount>=attacker.hp
- burst(0,0,done?66:18,170)
- if(done){
-   release=group.map(f=>f.from+(f.turn||0))
-   finish();return
- }
- const next=counts[mode][combo],split=next>group.length
- const delay=[1750,1640,1620][mode]
- for(const f of group){
-   for(const sign of split?[-1,1]:[0]){
-     const angle=(f.from+(f.turn||0))
-     flights.push({start:t,at:t+delay,from:angle,turn:sign*Math.PI/next,index:split?f.index*2+(sign===1?1:0):f.index,out:delay*.38})
-   }
- }
- flights.sort((a,b)=>a.at-b.at)
-}
-function advance(now){
- if(tutorial.open||paused||now<=last)return
- const age=t-started
- t+=(now-last)*Number($('speed').value);last=now
- const elapsed=t-started
- if(phase==='allyTurn'||phase==='enemyTurn'){
-   const ally=phase==='allyTurn',u=clamp(elapsed/bannerMs)
-   const enter=clamp(u*5),exit=clamp((u-.75)*4)
-   const offset=(ally?1:-1)*(exit**2-(1-enter)**2)
-   $('turnBanner').style.opacity=enter-exit
-   $('turnBanner').style.transform='translate('+offset*70+'%,-50%) rotate(-3deg)'
-   if(u<1)return
-   if(ally)choose()
-   else{
-     rearView=rearPlatform
-     show('windup')
-   }
-   if(chapter==='crow'&&!seen.has(phase)){
-     seen.add(phase)
-     openTutorial(ally)
-   }
- }else if(phase==='cast'){
-   if(elapsed>=callMs)cutIn=false
-   if(age<hitAt&&elapsed>=hitAt)resolveAction()
-   if(elapsed>=castMs){
-     if(attacker.hp)show('enemyTurn')
-     else settle()
-   }
- }
- if(phase==='windup'&&t-started>=launchAt)launch()
- // HPの表示だけ反射光が敵に届くまで待つ。
- if(phase==='impact'&&release.length&&t-started>=returnMs&&$('enemy').value!==attacker.hp)showEnemyHp()
- if(phase==='impact'&&t-started>=1200)settle()
- if(phase!=='active')return
- const dt=t-flights[0].at
- if(dt>(combo?windowMs():guardMs()))judge(dt,true)
-}
-function input(){
- if(phase!=='active'||paused)return
- advance(performance.now())
- if(phase==='active')judge(t-flights[0].at)
-}
-for(const action of ['ward','heal','strike'])$(action).onclick=()=>act(action)
-$('reset').onclick=()=>{help(false);reset()}
-function help(open){
- if(open)$('size').value=String(foes.length)
- $('help').hidden=!open
- for(const el of document.querySelectorAll('header,.dock'))el.inert=open
- $(open?'close':'hint').focus()
-}
-$('hint').onclick=()=>help(true)
-$('close').onclick=()=>help(false)
-$('next').onclick=()=>{
- if(chapter&&phase==='won'){
-   window.parent.postMessage({type:'rescued',chapter,turn,speed:$('speed').value},location.origin==='null'?'*':location.origin)
-   return
- }
- $('size').value=String(foes.length);reset()
-}
-function bind(el){
- el.onpointerdown=e=>{if(e.button===0){e.preventDefault();input()}}
- el.onclick=e=>{if(e.detail===0)input()}
-}
-bind(canvas);bind($('hit'))
-canvas.addEventListener('pointerdown',e=>{
- if(phase!=='plan'||foes.length===1||e.button!==0)return
- const bounds=canvas.getBoundingClientRect()
- const x=e.clientX-bounds.left,y=e.clientY-bounds.top
- const distance=s=>Math.hypot(s.x-x,s.y-y)
- const pick=slots.find(s=>s.foe.hp&&Math.abs(x-s.x)<=s.width/2&&Math.abs(y-s.mark-5)<=14)
-   ||slots.filter(s=>s.foe.hp&&distance(s)<s.scale*220+14).sort((a,b)=>distance(a)-distance(b))[0]
- if(pick)selectTarget(pick.foe)
-})
-document.addEventListener('keydown',e=>{
- if(e.ctrlKey||e.altKey||e.metaKey)return
- if(tutorial.open){
-   if(['Space','Enter','Escape'].includes(e.code)){
-     e.preventDefault()
-     if(!e.repeat)closeTutorial()
-   }
-   return
- }
- if(!$('help').hidden){
-   if(e.key==='Escape')help(false)
-   return
- }
- if(e.target===$('speed'))return
- if(e.code==='KeyR'&&!e.repeat&&!$('repeatAttack').hidden){
-   $('repeatAttack').onclick()
-   return
- }
- if(chapter&&!$('next').hidden&&e.target!==$('hint')&&['Space','Enter'].includes(e.code)){
-   e.preventDefault()
-   if(!e.repeat)$('next').click()
-   return
- }
- if(phase==='plan'&&['ArrowLeft','ArrowRight'].includes(e.key)){
-   e.preventDefault()
-   const alive=foes.filter(f=>f.hp)
-   selectTarget(alive[(alive.indexOf(target)+(e.key==='ArrowLeft'?-1:1)+alive.length)%alive.length])
-   return
- }
- if(phase==='plan'&&!e.repeat&&['1','2','3'].includes(e.key)){
-   e.preventDefault()
-   act(['ward','heal','strike'][Number(e.key)-1])
-   return
- }
- if(paused&&e.code==='Space'){
-   e.preventDefault()
-   if(!e.repeat)$('resume').onclick()
-   return
- }
- if(e.code==='Space'&&($('hint').disabled||e.repeat)){
-   e.preventDefault();if(!e.repeat)input()
- }
-})
-document.addEventListener('visibilitychange',()=>{
- last=performance.now()
- if(document.hidden&&!tutorial.open&&['active','windup'].includes(phase)){
-   paused=true
-   $('resume').hidden=false
-   $('hit').hidden=true
- }
-})
-$('resume').onclick=()=>{
- if(!paused)return
- paused=false
- last=performance.now()
- $('resume').hidden=true
- $('hit').hidden=phase!=='active'
- if(phase==='active'){
-   const extra=Math.max(0,850-(flights[0].at-t))
-   for(const f of flights){
-     // 飛び出した光を巻き戻さず、戻ってくる光の到着間隔を保つ。
-     if(t-f.start>=f.out)f.start+=Math.min(extra,t-f.start-f.out)
-     f.at+=extra
-   }
- }
-}
-let W,H,dpr
-const backdrop=document.createElement('canvas')
-function paintPlatform(g,img,anchorY){
- const k=Math.max(W/img.width,H/img.height)
- const w=k*img.width,h=k*img.height
- g.drawImage(img,(W-w)/2,(H-h)*anchorY,w,h)
-}
-function resize(){
- W=canvas.clientWidth;H=canvas.clientHeight
- dpr=Math.min(2,window.devicePixelRatio||1)
- canvas.width=backdrop.width=Math.round(W*dpr)
- canvas.height=backdrop.height=Math.round(H*dpr)
- const g=backdrop.getContext('2d')
- g.scale(dpr,dpr)
- if(platform){
-   paintPlatform(g,platform,.59)
-   return
- }
- const floor=H*.565
- const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)}
- const line=(x,y,u,v,col,n=1)=>{g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.lineWidth=n;g.strokeStyle=col;g.stroke()}
- const grad=g.createLinearGradient(0,0,0,H)
- ;['#07142e','#294774','#947f9a','#283d5b','#132945','#071327'].forEach((col,i)=>grad.addColorStop([0,.31,.54,.57,.72,1][i],col))
- rect(0,0,W,H,grad)
- let seed=721
- const rand=()=>((seed=seed*16807%2147483647)/2147483647)
- for(let layer=0;layer<2;layer++){
-   for(let x=-12;x<W;){
-     const w=28+rand()*62,y=floor-H*(.05+rand()*(layer?.19:.29))
-     rect(x,y,w,floor-y,layer?'#162d49':'#465b7e')
-     if(rand()<.4){rect(x+10,y-19,2,19,'#263850');rect(x+9,y-20,4,2,'#ff897b')}
-     for(let i=x+6;i<x+w-7;i+=11)for(let j=y+7;j<floor-6;j+=12){
-       if(rand()<.56)rect(i,j,6,rand()*4+1,rand()<.5?'#ffd7a57d':'#96e2ff68')
-     }
-     x+=w+rand()*4
-   }
- }
- for(let x=0;x<W;x+=W/7){
-   rect(x,floor-H*.125,4,H*.125,'#102137')
-   rect(x-7,floor-H*.121,18,3,'#102137')
- }
- for(const offset of [.115,.103,.067])rect(0,floor-H*offset,W,1,'#101e33')
- for(let i=-10;i<=10;i++)line(W*.55+i*W*.09,floor,W*.55+i*W*.38,H,'#081629b3',1.5)
- for(let i=0;i<9;i++)rect(0,floor+H*.005*i*i,W,1,'#090e21ad')
- for(let i=0;i<11;i++){
-   const x=rand()*W,color=rand()<.55?'#74ccf738':'#ffcba438'
-   for(let j=0;j<95;j++){
-     const k=rand()
-     rect(x+(rand()-.5)*(40+80*k),floor+k*H*.41,4+rand()*22,rand()*2,color)
-   }
- }
- rect(0,floor-5,W,7,'#081124');rect(0,floor+4,W,2,'#c0e9fd91')
- rect(0,floor+H*.035,W,H*.016,'#cb9548bb')
- for(let i=0;i<W;i+=14)rect(i,floor+H*.039,10,2,'#ffdc91')
- rect(0,0,W,H*.14,'#0c1b31')
- for(let x=-100;x<W+140;x+=128)line(x,0,x+70,H*.14,'#1a3049',7)
- rect(0,H*.135,W,H*.024,'#0b182b')
- for(const x of [W*.047,W*.47,W*.953]){
-   const w=Math.max(14,W*.021)
-   rect(x-w/2,H*.15,w,H*.5,'#081727')
-   rect(x-w/2,H*.16,3,H*.485,'#436580')
-   rect(x-w/2,H*.38,w,11,'#e2ac54')
-   rect(x-w*.75,H*.63,w*1.5,H*.024,'#091329')
-   rect(x-w*.5,H*.655,w,H*.18,'#060e1e60')
- }
- for(const x of [.25,.72]){
-   const glow=g.createRadialGradient(W*x,H*.157,1,W*x,H*.157,W*.21)
-   glow.addColorStop(0,'#75dbff42');glow.addColorStop(1,'#77cdff00')
-   rect(0,H*.15,W,H*.55,glow)
-   g.shadowColor='#67d6ff';g.shadowBlur=18
-   rect((x-.115)*W,H*.157,W*.23,3,'#cff8ff');g.shadowBlur=0
- }
- if(W>740&&H>540){
-   const x=W*.12,y=H*.2
-   rect(x+8,H*.15,2,H*.05,'#101827');rect(x+124,H*.15,2,H*.05,'#101827')
-   rect(x,y,136,42,'#08182a');rect(x,y+37,136,4,'#41b7bb')
-   g.fillStyle='#ebf8ff';g.font='600 16px system-ui';g.fillText('澪 京　　→　2',x+13,y+25)
- }
-}
-window.addEventListener('resize',()=>{resize();draw()})
-resize()
-function station(behind){
- const along=behind&&rearView
- if(along){
-   paintPlatform(c,rearView,.75)
-   // 奥の照明を雨霞に沈め、翼と発射前の光を見分けやすくする。
-   const x=W*.5,y=H*.46
-   const mist=c.createRadialGradient(x,y,0,x,y,Math.min(W*.78,H*.52))
-   mist.addColorStop(0,'#6895cc94')
-   mist.addColorStop(.55,'#3e659d85')
-   mist.addColorStop(1,'#324f7f00')
-   c.fillStyle=mist;c.fillRect(0,0,W,H)
- }else c.drawImage(backdrop,0,0,W,H)
- c.strokeStyle='#a5d5ff40';c.lineWidth=1
- c.beginPath()
- for(let i=0;i<W*.22;i++){
-   const y=(i*113+t*(.32+i%4*.06))%(H*.53)+H*.16,x=(i*173)%(W+130)-y*.13
-   if(along&&x>W*.5)continue
-   c.moveTo(x,y);c.lineTo(x-2,y+15)
- }
- c.stroke()
- for(let i=0;i<28;i++){
-   const k=(t/980+i*.372)%1
-   const x=(i*137)%W,y=H*(.64+(i*37%28)/100)
-   if(along&&y/H<.94-.8*x/W)continue
-   c.strokeStyle='rgba(157,220,251,'+(.36*(1-k))+')'
-   c.beginPath();c.ellipse(x,y,k*23,k*3,0,0,tau);c.stroke()
- }
-}
-// 立ち絵の各コマは、両足の間を原点にして床の影と揃える。
-function cel(sheet,i,w,h,x,y,k){
- c.drawImage(sheet,i*w%sheet.width,Math.floor(i*w/sheet.width)*h,w,h,-x*k,-y*k,w*k,h*k)
-}
-function mio(){
- if(mioSheet){
-   const i=phase==='won'?2:phase==='cast'?1:0
-   cel(mioSheet,i,512,1024,[289,214,236][i],1003,.254)
-   return
- }
- const sway=Math.sin(t*.003)*3
- c.save()
- shape('M-17 -110 L5 -106 -10 -10 -23 -10Z M4 -110 L20 -107 38 -12 25 -10Z','#18213b','#8994ae')
- shape('M-25 -16 L-8 -15 1 -6 3 0 -28 0Z M23 -16 L38 -18 51 -7 52 -2 24 -1Z','#101b30','#92b5ca')
- shape('M-26 -11 L-10 -10 -3 -4 -26 -5Z M25 -10 L40 -12 46 -7 28 -6Z','#7f5063')
- c.translate(0,sway*.36)
- shape('M-22 -142 Q-32 -169 -5 -179 L16 -174 26 -138 21 -123 38 -81 Q0 -65 -57 -87 L-24 -131Z','#395477','#a3dcf2')
- shape('M-14 -135 L-36 -90 26 -81 -8 -76 -53 -87Z','#243650')
- shape('M10 -173 Q23 -172 27 -145 L48 -133 42 -119 11 -137 6 -158Z','#55799a','#b8dcf3')
- shape('M45 -132 L52 -134 61 -128 55 -120 43 -122Z','#efbca6')
- shape('M-19 -171 Q-44 -168 -46 -117 L-35 -115 -21 -145Z','#2b4664','#88a7c8')
- shape('M-45 -116 L-35 -114 -36 -103 -44 -102Z','#f1bca0')
- shape('M-13 -192 L-10 -174 8 -170 12 -189Z','#b77874')
- shape('M-4 -228 Q30 -224 24 -205 L29 -197 25 -195 Q24 -181 9 -184 L-13 -199Z','#f4c0ac','#ffdeca')
- shape('M18 -207 L25 -208 20 -204Z','#342840')
- shape('M-26 -176 Q-14 -188 17 -180 L24 -170 7 -162 -22 -165Z','#e08070','#f5bf9d')
- c.save();c.translate(-11,-172);c.rotate(sway*.017)
- shape('M0 0 Q-45 23 -84 4 L-77 18 -92 20 Q-51 40 4 7Z','#c95e62','#ffafa0');c.restore()
- shape('M24 -210 Q4 -213 3 -189 Q-2 -154 -55 -162 L-42 -169 -67 -167 Q-29 -185 -31 -211 C-29 -245 20 -247 28 -215 L28 -205Z','#151e37','#89b4d3')
- shape('M-26 -213 Q-19 -236 11 -231 Q-11 -226 -18 -210 L-19 -218Z M-2 -207 Q-6 -171 -45 -168 Q-22 -175 -2 -207','#304268')
- shape('M-30 -203 L-18 -198 -20 -194 -31 -199Z','#efae79')
- c.restore()
-}
-// 側面の足元と胸のオパール。各コマの左上から測る。
-const wardPoses=[[426,482,553,263],[335,484,490,320],[347,458,515,297],[321,459,476,346]]
-const returnPoses=[[377,442,487,382],[377,442,491,332],[377,443,522,240],[377,443,528,246]]
-function reoPose(age){
- let sheet,poses,index,k
- if(phase==='cast'&&action==='ward'){
-   sheet=wardSheet;poses=wardPoses;k=.194
-   index=age<210?0:age<450?1:2
- }else if(phase==='impact'&&damage){
-   sheet=wardSheet;poses=wardPoses;k=.194
-   index=age<(guarded?260:440)?3:2
- }else if(phase==='impact'&&release.length){
-   sheet=returnSheet;poses=returnPoses;k=.21
-   index=age<55?0:age<110?1:age<335?2:3
- }
- if(!sheet)return
- const [x,y,gemX,gemY]=poses[index]
- return {sheet,index,x,y,k,opalX:(gemX-x)*k,opalY:(gemY-y)*k}
-}
-function leo(pose){
- if(pose){
-   cel(pose.sheet,pose.index,768,512,pose.x,pose.y,pose.k)
-   return
- }
- if(reoSheet){
-   if(phase==='won')cel(reoSheet,3,768,512,380,460,.225)
-   else if(phase==='cast'||phase==='impact')cel(reoSheet,1,768,512,366,458,.213)
-   else cel(reoSheet,0,768,512,372,446,.235)
-   return
- }
- const fur='#dfefff',shade='#92b8db',rim='#93dafe'
- c.save();c.translate(-39,-34);c.rotate(.12*Math.sin(t*.006))
- shape('M5 9 C-53 17 -72 -41 -39 -58 C-14 -70 7 -42 -14 -28 L-29 -26 Q-10 -52 -34 -41 Q-46 -21 -6 -17Z',fur,rim)
- shape('M-24 -52 Q3 -43 -14 -28 L-29 -26 -20 -39 -26 -39Z','#76c7ed')
- c.restore()
- shape('M-38 -32 L-44 -4 -24 -4 -25 -10 -17 -32 M13 -35 L8 -4 29 -4 21 -13 32 -33',shade,rim)
- shape('M-43 -44 Q-29 -53 7 -48 L24 -66 44 -41 36 -29 49 -7 52 -2 33 -2 19 -24 -17 -21 -32 -8 -25 -2 -47 -2 -48 -13 -40 -25Z',fur,rim)
- shape('M-15 -22 L5 -39 18 -24 3 -20Z M21 -36 L39 -20 20 -26Z',shade)
- c.save();c.translate(0,1.8*Math.sin(t*.004))
- shape('M27 -68 L55 -96 52 -60Z',fur,rim)
- shape('M42 -83 L55 -96 54 -78Z','#76c7ed')
- shape('M10 -59 L-5 -96 Q21 -91 30 -75 Q55 -76 60 -57 L76 -57 Q75 -42 52 -39 L35 -27 15 -33 19 -39 2 -39Z',fur,rim)
- shape('M3 -76 L-5 -96 16 -88 13 -83 19 -81Z','#77cafa')
- shape('M11 -79 L24 -68 16 -61Z','#d6a5ad')
- shape('M42 -62 L56 -65 53 -54 46 -53Z','#2e2846')
- eye(50,-59,3,0)
- shape('M68 -58 L77 -58 74 -52 70 -52Z','#142739')
- for(const [x,y] of [[33,-32],[39,-37],[46,-33],[40,-30]]){
-   circle(x,y,4,'#6293cf')
-   circle(x,y,3,'#aafffa');circle(x-1,y-1,1.4,'white')
- }
- c.restore()
-}
-// 敵を見上げるカットでは、玲央を背中側から描く。
-// 後ろ足の位置を固定する。下段の耳はシートの中央線を越える。
-const parryPoses=[[20,0,533],[614,30,535],[21,607,1177],[638,607,1177]]
-function leoBack(index){
- if(parrySheet){
-   const [x,y,feet]=parryPoses[index]
-   const k=.206
-   c.drawImage(parrySheet,x,y,560,580,-292*k,(y-feet)*k,560*k,580*k)
-   return
- }
- if(reoSheet){
-   cel(reoSheet,2,768,512,410,475,.234)
-   return
- }
- c.save()
- c.translate(0,Math.sin(t*.005)*1.6)
- for(const side of [-1,1]){
-   c.save();c.scale(side,1)
-   shape('M10 -69 Q22 -98 46 -108 L42 -58Z','#e8f6ff','#9ad8ff')
-   shape('M25 -93 L46 -108 44 -84 38 -90 36 -84Z','#79c4ee')
-   shape('M9 -34 L30 -32 35 -3 12 -3Z','#8fb4d4','#b3efff')
-   c.restore()
- }
- shape('M-35 -10 Q-40 -38 -16 -57 L16 -57 Q40 -38 35 -10 L29 -3 -29 -3Z','#b7d6ee','#bdf1ff')
- shape('M-40 -67 Q0 -107 40 -67 L48 -44 36 -46 42 -35 19 -39 3 -27 -12 -37 -42 -34 -36 -46 -48 -44Z','#dbf1ff','#93dafe')
- shape('M-37 -61 Q-24 -42 25 -49 L6 -36 -20 -44Z','#c2dff7')
- c.translate(-6,-19);c.rotate(.12*Math.sin(t*.007))
- shape('M5 5 C-64 11 -72 -51 -31 -57 C-1 -61 9 -27 -17 -25 Q-42 -29 -27 -43 Q-57 -27 0 -17Z','#f1faff','#92cbef')
- shape('M-40 -49 Q-6 -65 -9 -33 L-16 -37 -18 -26 Q-37 -26 -27 -43Z','#7bc8ed')
- c.restore()
-}
-function portraitShot(slim){
- const age=t-started,call=phase==='cast'
- const [opening,ending]=portrait.cuts
- const end=call?callMs:ending.duration*1000
- if(age>=end)return
- const width=call?1280:Math.max(1280,Math.ceil(720*W/H))
- if(closeup.width!==width)closeup.width=width
- portrait.draw(call?opening.duration*age/end:opening.duration+age/1000)
- c.save()
- if(call){
-   // 左から玲央に向かって手を伸ばす。縦画面では敵の足元に収める。
-   const w=Math.min(W*(slim?.60:.35),H*1.12),h=Math.min(H*(slim?.43:.81),w*720/700)
-   const y=slim?H*.905-h:(H-h)*.57,k=h/720
-   c.beginPath()
-   c.moveTo(0,y+h*.045);c.lineTo(w*.865,y)
-   c.lineTo(w,y+h*.945);c.lineTo(0,y+h);c.closePath()
-   c.clip()
-   c.translate(w,0);c.scale(-1,1)
-   c.drawImage(closeup,Math.min(0,w*.635-765*k),y,1280*k,h)
-   c.strokeStyle='#b5edff';c.lineWidth=3;c.stroke()
- }else{
-   const k=Math.min(H/720,W/510)
-   c.globalAlpha=clamp((end-age)/180)
-   if(k*720<H){c.fillStyle='#071327';c.fillRect(0,0,W,H)}
-   c.translate(W,0);c.scale(-1,1)
-   c.drawImage(closeup,(W-width*k)/2,(H-720*k)/2,width*k,720*k)
- }
- c.restore()
-}
-function opalLight(x,y,r,shine){
- if(!shine)return
- c.save();c.globalAlpha*=shine
- const light=c.createRadialGradient(x,y,0,x,y,r)
- light.addColorStop(0,'#f5ffff');light.addColorStop(.25,'#87fffedb')
- light.addColorStop(.6,'#6bc6ff60');light.addColorStop(1,'#547fff00')
- circle(x,y,r,light);c.restore()
-}
-function wetLight(x,shine){
- c.save();c.translate(x,1);c.scale(1,.16)
- opalLight(0,0,96,.78*shine)
- c.restore()
-}
-// 胸元から前方へ、薄い結晶の面が弧を描いて開く。
-function shield(open,shine){
- if(!shine)return
- c.save();c.globalAlpha*=shine
- c.translate(33,-40);c.scale(open,open);c.translate(-33,40)
- const facet=c.createLinearGradient(18,-67,83,-67)
- facet.addColorStop(0,'#8ce9ff00');facet.addColorStop(.7,'#42bfff65')
- facet.addColorStop(1,'#aeffffdf')
- shape('M-25 -131 Q46 -149 75 -90 Q97 -43 60 5 L39 4 Q64 -39 47 -76 Q31 -116 -25 -131Z',facet)
- c.lineWidth=1
- shape('M-25 -131 L40 -108 75 -90 57 -58 82 -41 49 -18 60 5 M40 -108 L47 -76 75 -90 M47 -76 L57 -58 49 -18',null,'#c8faff9e')
- c.shadowColor='#69ecff';c.shadowBlur=14
- c.lineWidth=2
- shape('M-25 -131 Q46 -149 75 -90 Q97 -43 60 5',null,'#dbffff')
- c.lineWidth=.8
- shape('M-3 -140 Q54 -142 81 -92 M87 -23 Q83 -10 71 5',null,'#bca7ff')
- c.restore()
-}
-function warmHands(age,shine){
- c.save()
- c.globalAlpha=shine
- const light=c.createRadialGradient(32,-124,0,32,-124,118)
- light.addColorStop(0,'#fffbd6');light.addColorStop(.22,'#ffce79c9');light.addColorStop(1,'#ff884400')
- circle(32,-124,118,light)
- c.shadowBlur=11;c.shadowColor='#ffae4f'
- for(let i=0;i<16;i++){
-   const u=(age/castMs+i/16)%1
-   const x=14+Math.sin(i*4+u*5)*71,y=-12-u*232
-   circle(x,y,3.8*Math.sin(u*Math.PI),'#fff0bb')
- }
- c.restore()
-}
-function party(slim,shot,radius){
- const foot=Math.min(.768,1-(slim?157:H<=540?89:144)/H)
- const base=Math.min(W/(slim?450:900),H/(slim?670:530),
-   slim&&foes.length>1&&!['won','lost'].includes(phase)?H*(foot-.50)/240:Infinity)
- const age=t-started,cast=phase==='cast'?Math.sin(Math.PI*clamp(age/castMs)):0
- if(shot.behind){
-   // 判定円の左側に収める。縦長の画面では左下の余白も使う。
-   const room=W/2-207*radius+Math.max(0,H-W)*.22
-   const size=Math.min(W/360,H/295,room/112),live=phase==='active',since=t-pulse
-   const x=Math.min(W*(slim?.27:.24),room-47*size)
-   const index=!live?0:since<135?2:since<255?3:flights[0].at-t<240?1:0
-   const glow=live?clamp(1-since/315):bonus?clamp(1-age/480):0
-   c.save();c.translate(x,slim?H*.86:Math.min(H*.93,H-42));c.scale(size,size)
-   if(live)c.globalAlpha=.54+glow*.38
-   wetLight(4,glow)
-   if(glow){c.shadowBlur=16*glow;c.shadowColor='#82efff'}
-   leoBack(index);c.restore()
-   return
- }
- let source
- const pose=reoPose(age)
- const ending=phase==='won'||phase==='lost'
- const calling=cutIn&&phase==='cast'
- const positions=ending
-   ?[[mio,slim?.33:.415,foot-.033,1.1],[leo,slim?.7:.61,foot,1.1]]
-   :[[mio,slim?.219:.17,foot-.033,1],[leo,slim?.51:.34,foot,.91]]
- for(const [render,x,y,k] of positions){
-   const isLeo=render===leo
-   if(calling&&!isLeo)continue
-   c.save()
-   const focus=calling?1.12:isLeo?1+.32*cast:1
-   c.translate(W*(calling?(slim?.70:.398):x),H*y)
-   c.scale(base*k*focus,base*k*focus)
-   if(isLeo&&action==='strike')c.translate(70*cast**3,-36*cast**3)
-   if(isLeo&&phase==='cast'&&action==='heal'){
-     c.translate(-23*cast,-32*cast)
-     c.scale(-1,1)
-   }
-   if(isLeo&&damage&&!guarded&&phase==='impact')c.translate(-18*clamp(1-age/630),0)
-   if(!isLeo&&damage&&phase==='impact')c.translate(-13*clamp(1-age/460),0)
-   if(ending&&isLeo)c.scale(-1,1)
-   c.save();c.globalAlpha=.17;c.scale(1,-.33);render(pose);c.restore()
-   const shadow=c.createRadialGradient(0,0,0,0,0,68)
-   shadow.addColorStop(0,'#020a1abf');shadow.addColorStop(1,'#020a1a00')
-   c.save();c.scale(isLeo?1.2:1,.15);circle(0,0,68,shadow);c.restore()
-   if(isLeo&&(pose||cast&&action==='ward')){
-     const step=phase==='cast'
-     const glow=step?clamp(age/420)*clamp((castMs-age)/320):guarded||release.length?clamp(1-age/485):0
-     wetLight(pose?.opalX??33,glow)
-     if(step)shield(1-(1-clamp((age-195)/440))**2,glow)
-     else if(guarded)shield(1-.14*Math.sin(Math.PI*clamp(age/300)),glow)
-     leo(pose)
-     opalLight(pose?.opalX??33,pose?.opalY??-40,26,glow)
-     if(release.length){
-       const m=c.getTransform()
-       source={x:(m.e+m.a*pose.opalX)/dpr,y:(m.f+m.d*pose.opalY)/dpr}
-     }
-   }else render()
-   if(cast&&!isLeo&&action==='heal')warmHands(age,cast)
-   c.restore()
- }
- return source
-}
-function shape(d,fill,stroke){
- const p=new Path2D(d)
- if(fill){c.fillStyle=fill;c.fill(p)}
- if(stroke){c.strokeStyle=stroke;if(fill)c.lineWidth=1.45;c.stroke(p)}
-}
-const ink='#0b1025',rim='#8ea9d2',gold='#ffc972'
-function eye(x,y,r,glow){
- c.save();c.shadowColor=gold;c.shadowBlur=13+glow*25
- circle(x,y,r,gold);circle(x,y,r*.47,'#fffde7');c.restore()
-}
-// 切り出し矩形、シート上の基準点、倍率。翼の先が区切りを越えるコマがある。
-const foeFrames=[
- [[4,84,786,388,405,269,.56],[855,0,628,506,1150,269,.61],
-  [63,486,640,531,380,752,.60],[810,545,652,478,1134,774,.58]],
- [[0,0,627,627,315,326,.61],[627,0,627,627,941,338,.61],
-  [0,627,600,627,315,957,.61],[600,627,654,627,941,954,.61]],
- [[0,0,627,627,316,340,.53],[627,0,627,627,943,340,.53],
-  [0,627,627,627,316,967,.53],[627,627,627,627,943,967,.53]]
-]
-// 玲央の背後に切り替わってからのミリ秒とコマ番号。待機は0番。
-const motions=[
- [[0,0],[90,1],[340,2],[540,3],[745,0]],
- [[0,0],[65,1],[165,2],[280,1],[345,3],[645,0]],
- [[0,0],[65,1],[245,0],[315,2],[495,0],[565,3],[745,0]]
-]
-function frameAt(type,ms){
- const pose=ms<0?0:motions[type].findLast(([start])=>ms>=start)[1]
- return foeFrames[type][pose]
-}
-function creature(ms,type=mode){
- const sheet=foeSheets[type]
- if(sheet){
-   const [x,y,w,h,ox,oy,k]=frameAt(type,ms)
-   const hover=ms<0&&type!==2?Math.sin(t*.003+type*2)*6:0
-   c.save()
-   if(phase!=='active'){
-     c.shadowColor=type===1?'#f7d1ff99':'#b7eaffef'
-     c.shadowBlur=5*dpr;c.shadowOffsetY=-dpr
-   }
-   c.drawImage(sheet,x,y,w,h,(x-ox)*k,(y-oy)*k+hover,w*k,h*k)
-   c.restore()
-   return
- }
- // 画像の読み込み中、または読み込めない場合も戦闘は続けられる。
- const wind=ms<0?0:ms/launchAt
- const beat=Math.sin(t*.003),charge=Math.sin(wind*Math.PI)
- const snap=clamp((wind-.59)/.24)
- const color=['#7096df','#e6acff','#66dfd9'][type]
- c.save();c.translate(0,-10+beat*5)
- if(type===0){
-   for(const side of [-1,1]){
-     c.save();c.scale(side,1);c.rotate(.06*beat-.5*charge+.47*snap)
-     shape('M0 42 Q65 -87 204 -112 L166 -63 191 -73 Q164 -27 133 -16 L155 -21 Q110 32 50 46 L93 44 21 88Z',ink,color)
-     for(let i=0;i<5;i++){
-       c.save();c.translate(-i*13,i*24);c.rotate(.048*i)
-       shape('M45 0 Q105 -65 186 -102 L139 -59 149 -62 Q89 -32 45 0','#273c66','#5579a8')
-       shape('M89 -35 L173 -95 133 -60Z',color);c.restore()
-     }
-     c.restore()
-   }
-   shape('M-38 3 L-64 119 -18 89 0 154 18 89 64 119 38 3Z',ink,rim)
-   c.save();c.translate(0,32*snap-14*charge)
-   shape('M-42 -38 L-76 -92 -20 -64 0 -83 20 -64 76 -92 42 -38 54 9 31 54 0 79 -31 54 -54 9Z',ink,rim)
-   shape('M-38 -43 L0 -25 38 -43 0 6Z','#384f81')
-   for(const s of [-1,1]){c.save();c.scale(s,1);shape('M8 -14 L42 -32 25 -9Z',gold);c.restore()}
-   shape('M-17 2 L0 -15 17 2 0 67Z','#496897','#95bdf2')
-   shape('M0 -13 L14 2 0 66Z','#172443');eye(0,55,5+charge*6,charge);c.restore()
- }else if(type===1){
-   for(const side of [-1,1]){
-     c.save();c.scale(side*(.86+beat*.09-.45*charge+.32*snap),1)
-     shape('M0 31 Q173 -62 148 76 Q103 67 111 145 L70 114 47 127 10 64Z','#35244e',color)
-     shape('M0 21 Q38 -127 216 -141 Q202 -49 158 -25 L182 -23 Q125 39 18 43Z','#251d46',color)
-     shape('M14 21 Q86 -85 192 -119 Q151 -45 14 21 M22 29 L157 -44 Q116 17 22 29 M14 42 L128 45 86 94Z','#895aa2')
-     shape('M-2 0 Q2 -71 76 -101 L70 -96 Q14 -69 4 0',color)
-     for(const [x,y,r] of [[125,-62,26],[78,60,18]]){
-       circle(x,y,r,ink);circle(x,y,r,color,2);eye(x,y,r*.42,charge)
-     }
-     c.restore()
-   }
-   shape('M0 -49 Q34 3 0 113 Q-34 3 0 -49',ink,color)
-   eye(0,-22,8,charge)
- }else{
-   for(const i of [1,2,0]){
-     const side=[0,-1,1][i],bite=Math.sin(Math.PI*clamp((wind-.25-i*.17)/.3))
-     const x=side*(125+beat*9)+Math.sin(t*.004+i)*8,y=side?-23:-112
-     c.save();c.translate(x,y+bite*38+6*Math.sin(t*.004+i*2))
-     const end=120-y-bite*38,dx=-x
-     c.beginPath();c.moveTo(0,3);c.bezierCurveTo(-82,72,123+dx,end-45,dx,end)
-     for(const [w,col] of [[43,color],[40,ink],[21,'#214059'],[3,color]]){
-       c.lineWidth=w;c.strokeStyle=col;c.stroke()
-     }
-     c.rotate(side*-.38)
-     shape('M-32 -12 L-48 -60 -15 -39 0 -58 15 -39 48 -60 32 -12 19 27 0 48 -19 27Z',ink,color)
-     shape('M-29 -21 L0 -4 29 -21 0 23Z','#2c6177')
-     eye(-15,-9,5,bite);eye(15,-9,5,bite);eye(0,29,5+10*bite,bite);c.restore()
-   }
- }
- c.restore()
-}
-// 発光開始、発射時刻、原画上の発光点、反射画面での出発位置の番号。
-const casts=[
- [[340,460,349,1007,0]],
- [[345,465,810,871,0],[345,465,1071,871,0]],
- [[65,180,944,155,0],[315,430,134,873,1],[565,680,1142,866,2]]
-]
-function attackLights(ms,shiftX,shiftY,zoom){
- for(const [start,fire,px,py,i] of casts[mode]){
-   if(ms<start)continue
-   const [,,,,ox,oy,k]=frameAt(mode,fire)
-   const x=(px-ox)*k,y=(py-oy)*k
-   const a=origins[mode][i],tx=shiftX+200*zoom*Math.cos(a),ty=shiftY+200*zoom*Math.sin(a)
-   const charge=clamp((ms-start)/(fire-start)),u=clamp((ms-fire)/(launchAt-fire))
-   const color=i===0?'#ffcc67':'#de98fc'
-   // 蝶は左右の光が合流してから一つになる。蛇の光は三方向に残す。
-   const join=mode===1?clamp(u/.72):u
-   if(mode===1&&px>ox&&join===1)continue
-   c.save();c.shadowColor=color;c.shadowBlur=12+charge*12
-   const dx=x+(tx-x)*join,dy=y+(ty-y)*u
-   const merge=mode===1?Math.sin(Math.PI*clamp((u-.67)/.30)):0
-   const r=4+charge*7+2*u+8*merge
-   if(merge)circle(dx,dy,20+27*(u-.67)/.3,'#ffedab',2*merge)
-   if(u>0){
-     const tail=clamp((1-u)*6)
-     c.strokeStyle=color;c.lineWidth=4;c.globalAlpha=.65
-     c.beginPath();c.moveTo(dx,dy)
-     c.lineTo(dx+(x-dx)*tail*.24,dy+(y-dy)*tail*.24);c.stroke()
-     c.globalAlpha=1
-   }
-   circle(dx,dy,r,color);circle(dx,dy,r*.47,'#fffde7')
-   c.restore()
- }
-}
-function scene(shiftX,shiftY,zoom){
- const age=t-started,ms=phase==='windup'?age:-1
- if(phase==='won'||phase==='lost')return
- const hitAge=age-(release.length?returnMs:0)
- const vanish=phase==='impact'&&!attacker.hp?clamp(1-hitAge/680):1
- const fade=phase==='active'?.32:Math.max(.32,clamp((launchAt-ms)/390))
- c.save();c.globalAlpha*=fade*vanish
- if(phase==='impact'&&amount&&hitAge>=0)c.translate(Math.sin(hitAge/16)*10*clamp(1-hitAge/400),-14*clamp(1-hitAge/350))
- const aura=c.createRadialGradient(0,0,5,0,0,206)
- aura.addColorStop(0,['#8fb8ec','#af6fd2','#387f93'][mode]);aura.addColorStop(1,'#14203c00')
- c.fillStyle=aura;c.fillRect(-210,-210,420,420)
- creature(ms)
- c.save();c.globalAlpha*=.2;c.translate(0,199);c.scale(1,-.23);creature(ms);c.restore()
- c.restore()
- if(ms>=0)attackLights(ms,shiftX,shiftY,zoom)
-}
-function drop(x,y,angle,color){
- c.save();c.translate(x,y);c.rotate(angle)
- c.shadowColor=color;c.shadowBlur=17;c.fillStyle=color
- c.beginPath();c.moveTo(-22,0);c.bezierCurveTo(-11,-4,-8,-12,1,-12)
- c.bezierCurveTo(17,-12,17,12,1,12);c.bezierCurveTo(-8,12,-11,4,-22,0);c.fill()
- circle(4,-3,4,'white');c.restore()
-}
-function circle(x,y,r,color,width=0){
- c.beginPath();c.arc(x,y,r,0,tau)
- if(width){c.lineWidth=width;c.strokeStyle=color;c.stroke()}else{c.fillStyle=color;c.fill()}
-}
-function textAt(str,x,y,color,size){
- c.font='600 '+size+'px system-ui';c.fillStyle=color;c.textAlign='center';c.fillText(str,x,y)
-}
-// カメラの移動は背景と登場人物にだけ適用する。
-function camera(slim){
- const age=t-started
- const smooth=u=>{const v=clamp(u);return v*v*(3-2*v)}
- const behind=phase==='windup'||phase==='active'
- let zoom=1,x=.5,y=.5
- if(behind){
-   // ホームの消失点を軸に寄り、光が放たれる前に止める。
-   const push=phase==='active'?1:smooth(age/630)
-   zoom=(1.24+.1*push)/1.2
-   y=.53
- }else if(phase==='plan'){
-   const focus=smooth((age-180)/400)*(1-smooth((age-980)/500))
-   zoom+=focus*(slim?.075:.12);x=.33;y=.69
- }else if(phase==='cast'){
-   zoom+=.15*Math.sin(Math.PI*age/castMs);x=slim?.34:.18;y=.72
- }else if(phase==='allyTurn'||phase==='enemyTurn'){
-   zoom=1
- }else if(phase==='impact'){
-   zoom+=(damage||release.length?.16:.32)*(1-smooth((age-380)/800))
-   x=damage?.07:release.length?.42:.98;y=.45
- }else{
-   zoom+=.08*smooth(age/620)
- }
- return {behind,zoom,left:W*x*(1-zoom),top:H*y*(1-zoom)}
-}
-// 各個体の立ち位置は撃破後も詰めず、同じ印と位置を保つ。
-function formation(slim){
- const n=foes.length
- const positions=slim?[
-   [],[],[[.31,.34],[.75,.36]],
-   [[.22,.33],[.51,.45],[.8,.33]],
-   [[.32,.315],[.74,.315],[.48,.50],[.84,.50]]
- ]:[
-   [],[],[[.58,.39],[.84,.49]],
-   [[.52,.44],[.71,.34],[.86,.55]],
-   [[.56,.35],[.81,.35],[.58,.61],[.84,.61]]
- ]
- const scale=slim?Math.min(W/(n===2?1090:1510),H/2600):
-   Math.min(W/(n===2?1680:1900),H/(n===2?1200:n===3?1520:1700))
- return positions[n].map(([x,y],i)=>({x:x*W,y:y*H,scale,foe:foes[i],mark:y*H+scale*155+9,width:Math.min(86,W*.19)}))
-}
-function drawFoe(foe,x,y,scale,cx,cy,radius){
- const slash=phase==='cast'&&action==='strike'&&target===foe
- const age=t-started-hitAt
- c.save();c.translate(x,y);c.scale(scale,scale)
- if(slash&&age>=0){
-   c.translate(30*Math.sin(age/47)*clamp(1-age/320),0)
-   if(!foe.hp)c.globalAlpha=clamp(1-age/480)
- }
- if(foe===attacker)scene((cx-x)/scale,(cy-y)/scale,radius/scale)
- else creature(-1,foe.type)
- if(slash&&age>=-120&&age<430){
-   c.globalAlpha=clamp(1-age/430)
-   c.shadowBlur=16;c.shadowColor='#ffc962';c.lineCap='round'
-   for(let i=-1;i<=1;i++){
-     const u=clamp((age+90-i*30)/160)
-     c.beginPath();c.moveTo(-105+i*38,112)
-     c.quadraticCurveTo(-105+i*38+55*u,112-160*u,-105+i*38+110*u+100*u*u,112-320*u+96*u*u)
-     c.strokeStyle='#ff993f';c.lineWidth=14;c.stroke()
-     c.strokeStyle='#fffddd';c.lineWidth=6;c.stroke()
-   }
- }
- c.restore()
-}
-function drawGroup(slim,cx,cy,radius){
- slots=formation(slim)
- for(const s of slots){
-   const {foe,x,y,scale,mark,width}=s
-   const active=foe===attacker
-   if(!foe.hp&&!(phase==='impact'&&active)&&!(phase==='cast'&&foe===target))continue
-   drawFoe(foe,x,y,scale,cx,cy,radius)
-   if(phase!=='plan')continue
-   c.fillStyle='#040f22eb';c.fillRect(x-width/2,mark-7,width,23)
-   c.fillStyle='#ff9889';c.fillRect(x-width/2,mark+14,width*foe.hp/foe.max,3)
-   if(target===foe){
-     c.strokeStyle='#92faff';c.lineWidth=1.5
-     c.strokeRect(x-width/2-1,mark-8,width+2,26)
-   }
-   textAt(foe.tag+'  '+foe.hp,x,mark+9,'#effaff',13)
-   if(active){
-     c.save();c.translate(x-width/2-9+Math.sin(t*.005)*2,mark+4)
-     shape('M-5 -7 L5 0 -5 7Z','#ffce68','#fff2bc')
-     c.restore()
-   }
- }
- return slots[foes.indexOf(attacker)]
-}
-function reflectLight(ms){
- const fade=clamp(1-ms/360)
- if(!fade)return
- const still=reducedMotion?.matches
- const r=36+(still?0:128*(1-fade**2))
- c.save()
- c.globalAlpha=fade
- circle(0,0,r,'#9afff6',3*fade)
- if(!still){
-   opalLight(0,0,82,fade**2)
-   const length=(12+4*Math.min(combo,4))*fade
-   for(let i=0;i<6;i++){
-     c.rotate(tau/6)
-     c.beginPath()
-     c.moveTo(0,r-length);c.lineTo(3,r);c.lineTo(0,r+length);c.lineTo(-3,r)
-     c.fillStyle=i%2?'#ffedb6':'#e5ffff';c.fill()
-   }
- }
- c.restore()
-}
-function draw(){
+<script>const $ = id => document.getElementById(id), canvas = document.querySelector("canvas"), c = canvas.getContext("2d"), chapter = window.parent !== window && /^\?story=(crow|butterfly)$/.exec(window.location?.search)?.[1];
 
- const since=t-pulse
- const live=phase==='active',next=flights[0],delta=live?next.at-t:Infinity
- const range=windowMs()
- const slim=(W<=760||W<H)&&H>540
- const shot=camera(slim)
- c.setTransform(dpr,0,0,dpr,0,0)
- c.save()
- c.translate(shot.left,shot.top);c.scale(shot.zoom,shot.zoom)
- station(shot.behind)
- c.restore()
- if(cutIn&&phase==='cast')portraitShot(slim)
- const scale=shot.behind?Math.min(W/640,H/720)*shot.zoom:
-   Math.min(W/(slim?740:900),H/(slim?640:740))*Math.min(shot.zoom,slim?1.09:1.24)
- let ex=shot.behind?W*.5:Math.min(W*.975-216*scale,shot.left+W*(slim?.68:.69)*shot.zoom)
- let ey=shot.behind?H*.50:Math.max(H*.19+174*scale,shot.top+H*(slim?.36:.415)*shot.zoom)
- const radius=Math.min(W/632,H/(H<=540?720:675))
- const cx=W/2,cy=H*.51
- if(foes.length>1&&!shot.behind&&phase!=='lost'&&phase!=='won'){
-   const slot=drawGroup(slim,cx,cy,radius)
-   ex=slot.x;ey=slot.y
- }else{
-   drawFoe(attacker,ex,ey,scale,cx,cy,radius)
- }
- if(live){
-   c.fillStyle='#030c20a8';c.fillRect(0,0,W,H)
- }
- c.save()
- if(!shot.behind){c.translate(shot.left,shot.top);c.scale(shot.zoom,shot.zoom)}
- const source=party(slim,shot,radius)
- c.restore()
- if(cutIn&&phase==='won')portraitShot(slim)
- c.translate(cx,cy);c.scale(radius,radius)
- if(live){
- circle(0,0,207,'#07172c99')
- for(const r of [65,130,200])circle(0,0,r,'#6dace429',1)
- for(let i=0;i<48;i++){
-  const a=i*tau/48;circle(Math.cos(a)*200,Math.sin(a)*200,i%4?1.4:2.5,'#6592b6')
- }
- reflectLight(since)
- const ready=Math.abs(delta)<=range
- if(live&&delta<500)circle(0,0,32+clamp(delta/500)*49,ready?'#fff5ae':'#83c5dc',2)
- circle(0,0,32,ready?'#fff5ae':'#7ebdd7',ready?5:1.5)
- c.save();c.shadowColor='#64fffb';c.shadowBlur=ready?48:22
- const vertices=[[0,-26],[20,-11],[17,12],[0,26],[-17,12],[-20,-11]]
- vertices.forEach(([x,y],i)=>{c.beginPath();c.moveTo(0,-4);c.lineTo(x,y);c.lineTo(...vertices[(i+1)%6]);c.fillStyle=['#ffefff','#8cf3f7','#8abaff','#ba9eec','#e4e0ff','#fff5d9'][i];c.fill()})
- c.restore()
- for(const f of flights.slice().reverse()){
-   const out=t-f.start<f.out,active=f.at===next.at
-   const color=out?'#72f8ff':active?'#ffcc67':'#de98fc'
-   let [x,y]=point(f,t)
-   c.save()
-   for(let i=1;i<=12;i++){
-    const p=point(f,Math.max(f.start,t-i*15))
-    c.globalAlpha=(13-i)/18;c.lineWidth=10-i*.7;c.strokeStyle=color
-    c.beginPath();c.moveTo(x,y);c.lineTo(...p);c.stroke();[x,y]=p
-   }
-   c.restore()
-   ;[x,y]=point(f,t)
-   const [px,py]=point(f,Math.max(f.start,t-10))
-   drop(x,y,Math.atan2(y-py,x-px),color)
-   if(active&&!out)circle(x,y,22,color,1.7)
- }
- }
- c.save()
- if(source)c.translate((source.x-cx)/radius,(source.y-cy)/radius)
- if(release.length)reflectLight(since)
- particles=particles.filter(p=>t-p.born<650)
- for(const p of particles){
-   const u=(t-p.born)/650
-   circle(p.x+p.dx*u,p.y+p.dy*u,3*(1-u),'hsl('+p.h+' 95% 79%)')
- }
- if(release.length&&since<returnMs+290)counterLight((ex-(source?.x??cx))/radius,(ey-(source?.y??cy))/radius,since)
- c.restore()
- if(combo&&since<720){
-   c.save();c.globalAlpha=clamp((720-since)/310)
-   c.shadowColor='#051222';c.shadowBlur=10
-   const comboX=Math.min(258,(W-cx-16)/radius-60)
-   textAt(combo+' COMBO',comboX,119,'#ceffff',24)
-   c.restore()
- }
- if(phase==='impact'){
-   const u=clamp((t-started)/1150)
-   c.save();c.globalAlpha=clamp((1-u)*3)*(release.length?clamp((since-returnMs)/55):1)
-   c.shadowColor='#071324';c.shadowBlur=14
-   if(timing){
-     const outcome=guarded?'GUARD':combo?'':timing==='EARLY'?'早すぎた':'遅すぎた'
-     textAt(timing+(outcome?'  ·  '+outcome:''),0,80-22*u,guarded?'#97e6ef':'#ffdfa9',26)
-   }
-   c.restore()
- }
+let motherReady, motherSaved;
+
+const rescue = "butterfly" === chapter, spray = Array.from({
+    length: 512
+}, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    depth: Math.random(),
+    offset: Math.random()
+}));
+
+if (chapter) {
+    parent.soundSettings && (parent.soundSettings.bindSpeed($("speed")), $("battleMix").hidden = !1, 
+    $("battleMix").onclick = () => parent.soundSettings.open()), $("encounter").hidden = !0, 
+    $("guide").previousElementSibling.textContent = "SPEEDで戦闘速度を変更できます。RESTARTでこの戦闘を最初からやり直せます。";
+    for (const p of $("guide").querySelectorAll("p")) p.hidden = !0;
+    $("guide").append($("review")), $("review").hidden = !1;
 }
-// 複数の反射光も実際に攻撃した一体へ戻す。判定後の演出時間に収める。
-function counterLight(x,y,ms){
- c.save()
- c.shadowColor='#75ffff';c.shadowBlur=18
- if(ms<returnMs){
-   const u=ms/returnMs
-   for(const angle of release){
-     const bend=release.length===1?0:120
-     const ax=x*.5+bend*Math.cos(angle),ay=y*.5+bend*Math.sin(angle)
-     const dx=x*u*u+2*ax*u*(1-u),dy=y*u*u+2*ay*u*(1-u)
-     const trail=c.createLinearGradient(0,0,dx,dy)
-     trail.addColorStop(0,'#6beaff00');trail.addColorStop(1,'#baffff')
-     c.strokeStyle=trail;c.lineWidth=5
-     c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(ax*u,ay*u,dx,dy);c.stroke()
-     circle(dx,dy,13,'#65f8ff');circle(dx,dy,7,'white')
-   }
- }else{
-   const u=(ms-returnMs)/290
-   c.globalAlpha=1-u
-   circle(x,y,24+u*96,'#92ffff',7*(1-u))
-   circle(x,y,32*(1-u),'#ebffff')
- }
- c.restore()
+
+$("ally").max = 60;
+
+let platform, mioSheet, reoSheet, portrait, rearPlatform, rearView, wardSheet, parrySheet, returnSheet, cutIn = !1;
+
+const foeSheets = [], closeup = document.createElement("canvas");
+
+async function loadSheet(name) {
+    const img = new Image;
+    return img.src = "art/" + name + ".webp", await img.decode(), img;
 }
-function frame(now){if(!document.hidden){advance(now);draw()}requestAnimationFrame(frame)}
-if(window.Image){
- loadArt().catch(console.warn)
- loadSheet('platform-rear').then(img=>rearPlatform=img).catch(console.warn)
- loadSheet('reo-ward').then(img=>wardSheet=img).catch(console.warn)
- loadSheet('reo-parry').then(img=>parrySheet=img).catch(console.warn)
- loadSheet('reo-return').then(img=>returnSheet=img).catch(console.warn)
- for(const [i,name] of ['crow','butterfly','serpent'].entries()){
-   loadSheet(name+'-battle').then(img=>foeSheets[i]=img).catch(console.warn)
- }
+
+async function loadActor(name) {
+    const img = await loadSheet(name), sheet = document.createElement("canvas");
+    sheet.width = img.width, sheet.height = img.height;
+    const g = sheet.getContext("2d");
+    return g.drawImage(img, 0, 0), g.globalCompositeOperation = "source-atop", g.fillStyle = "#103c742c", 
+    g.fillRect(0, 0, sheet.width, sheet.height), sheet;
 }
-if(window.createMioScene)window.createMioScene(closeup).then(scene=>portrait=scene).catch(console.warn)
-reset();requestAnimationFrame(frame)
-</script>
+
+closeup.width = 1280, closeup.height = 720;
+
+const counts = [ [ 1, 1, 1, 1 ], [ 1, 2, 4, 4 ], [ 1, 1, 1, 1, 1, 1 ] ], forms = [ "雨鴉", "夜光蝶", "三つ首の蛇" ], up = -Math.PI / 2, origins = [ [ up ], [ up ], [ up, -2.55, -.59 ] ], tau = 2 * Math.PI, clamp = v => Math.max(0, Math.min(1, v));
+
+let hp, turn, mode, phase, flights, bonus, combo, amount, pulse, particles, release, lastReflected, foes, attacker, target, slots, practice, t = 0, last = 0;
+
+function isMirror() {
+    return !1;
+}
+
+function glassTurn() {
+    return !1;
+}
+
+function attackAngles() {
+    return origins[mode];
+}
+
+function reboundAngle(f) {
+    const incoming = f.from + (f.turn || 0);
+    return 2 === mode ? -incoming : chapter || 0 !== mode ? incoming : up + [ 1, -1, 0 ][combo - 1] * Math.PI / 4;
+}
+
+function selectTarget(foe) {
+    target = foe, $("strikeText").textContent = 1 === foes.length ? "敵を攻撃" : foe.tag + " を攻撃";
+}
+
+let started, damage, guarded, action, timing, paused = !1, firstHint = !0, missedTurns = 0;
+
+const tutorial = $("tutorial"), seen = new Set;
+
+function openTutorial(ally) {
+    const review = !$("help").hidden;
+    tutorial.setAttribute("data-side", ally ? "ally" : "enemy"), $("tutorialTitle").textContent = ally ? "味方のターン" : "敵のターン", 
+    $("allyLesson").hidden = !ally, $("enemyLesson").hidden = ally, $("continueTutorial").textContent = review ? "ヘルプに戻る" : ally ? "行動を選ぶ" : "構える", 
+    tutorial.showModal(), $("lessonBody").scrollTop = 0;
+}
+
+function closeTutorial() {
+    tutorial.close(), last = performance.now();
+}
+
+function showEnemyHp() {
+    const shown = "cast" === phase && "strike" === action ? target : attacker, name = forms[shown.type];
+    $("form").textContent = 1 === foes.length ? name : shown.tag + " " + name, $("foe").textContent = shown.hp + " / " + shown.max, 
+    $("enemy").max = shown.max, $("enemy").value = shown.hp;
+}
+
+function showAllyHp() {
+    $("hp").textContent = hp + " / 60", $("ally").value = hp;
+}
+
+function show(state, speaker = "", line = "") {
+    phase = state, started = t, $("counterLoss").hidden = !0, ("cast" === state || "allyTurn" === state && 1 === turn) && (practice = null), 
+    $("repeatAttack").hidden = !practice || ![ "impact", "allyTurn", "plan", "lost" ].includes(state), 
+    cutIn = !!portrait && ("cast" === state && 1 === turn || "won" === state && !0);
+    const announce = "allyTurn" === state || "enemyTurn" === state, banner = $("turnBanner");
+    if (banner.hidden = !announce, announce) {
+        const ally = "allyTurn" === state;
+        $("turn").setAttribute("data-side", ally ? "ally" : "enemy"), $("side").textContent = ally ? "PLAYER" : "ENEMY", 
+        banner.textContent = $("side").textContent + " TURN", banner.style.opacity = 0;
+    } else "won" !== state && "lost" !== state || ($("side").textContent = "");
+    $("message").hidden = !line, $("message").classList.toggle("thought", line.startsWith("〈")), 
+    $("commands").hidden = "plan" !== state, "plan" === state && $("ward").focus({
+        preventScroll: !0
+    }), $("heal").disabled = 60 === hp, $("healText").textContent = 60 === hp ? "HP満タン" : "澪を回復", 
+    showAllyHp(), "impact" === state && release.length || showEnemyHp(), $("round").textContent = "TURN " + String(turn).padStart(2, "0"), 
+    $("cue").hidden = "active" !== state || !firstHint, rescue && firstHint && ($("cue").textContent = "同時に重なったら、一度でまとめて反射"), 
+    "active" !== state || chapter || (firstHint = !1), $("speaker").textContent = speaker, 
+    $("line").textContent = line, $("hint").disabled = ![ "plan", "won", "lost", "lastRetry" ].includes(state), 
+    $("hit").hidden = "active" !== state, $("next").hidden = "won" !== state && "lost" !== state;
+    const suggestSlower = "lastRetry" === state || "plan" === state && (missedTurns >= 2 || "crow" === chapter && 1 === turn);
+    "allyTurn" !== state && "plan" !== state && ($("regen").hidden = !0), $("retryGuide").hidden = !chapter || Number($("speed").value) <= .5 || !("lost" === state || suggestSlower);
+    const proceed = chapter && ("won" === state || "answer" === state);
+    if ($("next").classList.toggle("proceed", !!proceed), proceed) $("next").hidden = !1, 
+    $("next").innerHTML = '<span id="more">次へ</span>', $("next").setAttribute("aria-keyshortcuts", "Space Enter"), 
+    $("next").setAttribute("aria-label", "次へ"); else if (chapter && "lost" === state) {
+        $("next").textContent = "RETRY";
+        const shortcut = document.createElement("kbd");
+        shortcut.textContent = "SPACE", $("next").append(" ", shortcut), $("next").setAttribute("aria-keyshortcuts", "Space Enter"), 
+        $("next").setAttribute("aria-label", "この戦闘をやり直す");
+    }
+    $("speed").disabled = $("hint").disabled, canvas.setAttribute("aria-label", "active" === state ? "結晶に重なったら反射" : forms[mode] + "と対峙する玲央");
+}
+
+function plan() {
+    turn++;
+    const start = foes.indexOf(attacker) + 1;
+    attacker = foes.slice(start).concat(foes.slice(0, start)).find(f => f.hp), chapter || 1 !== foes.length || (attacker.type = (turn - 1) % 3), 
+    mode = attacker.type, selectTarget(attacker), flights = [], particles = [], release = [], 
+    pulse = -1e3, bonus = combo = amount = damage = 0, guarded = !1, timing = "", motherSaved = !1;
+    const recover = turn >= 3 && hp < 60;
+    $("regen").hidden = !recover, recover && (hp = Math.min(60, hp + 5)), show("allyTurn");
+}
+
+function reset() {
+    const size = Number($("size").value);
+    motherReady = !1;
+    const team = chapter ? [ rescue ? 16 : 8 ] : 1 === size ? [ 28 ] : [ 8, 16, 16, 8 ].slice(0, size);
+    missedTurns = 0, foes = team.map((n, i) => ({
+        max: 20 * n,
+        hp: 20 * n,
+        type: rescue ? 1 : i % 3,
+        tag: "ABCD"[i],
+        attacks: 0
+    })), attacker = null, slots = [], paused = !1, $("resume").hidden = !0, hp = 60, 
+    turn = t = 0, last = performance.now(), plan();
+}
+
+function act(choice) {
+    tutorial.open || "plan" !== phase || "heal" === choice && 60 === hp || (action = choice, 
+    last = performance.now(), show("cast", "玲央", "crow" === chapter && 1 === turn ? "〈うん。平気だよ〉" : chapter ? "heal" === action ? "〈……冷たい〉" : "" : {
+        ward: "僕の後ろに！",
+        heal: "澪、手を貸して。",
+        strike: "こっちだ！"
+    }[action]));
+}
+
+function battleSound(cue) {
+    window.parent && window.parent !== window && window.parent.postMessage({
+        type: "battleSound",
+        cue: cue,
+        combo: combo
+    }, "null" === location.origin ? "*" : location.origin);
+}
+
+function finish() {
+    release.length && battleSound("return"), flights = [], attacker.hp = Math.max(0, attacker.hp - amount), 
+    timing || (practice = null), show("impact");
+}
+
+function settle() {
+    if (missedTurns = combo ? 0 : missedTurns + 1, foes.every(f => !f.hp)) {
+        let line = turn < 3 ? "道が開いた！　この子も一緒に外へ出られるよ。" : "ありがとう、玲央。みんな無事だよ。";
+        chapter && (line = turn < 3 ? "……よかった。あの子、駅員さんのところまで行けた。" : "あの子、階段で手を振ってる。"), rescue && (line = turn < 3 ? "足、痛みますか？" : "……あの人、やっと座れたね。"), 
+        show("won", "澪", line);
+    } else hp ? plan() : show("lost", "澪", chapter ? "……足に、力が入らない。" : "ごめん、もう動けない……。");
+}
+
+function windowMs() {
+    return 120 + bonus + 0 - 15 * combo;
+}
+
+function guardMs() {
+    return 240 + bonus;
+}
+
+function point(f, now) {
+    const age = now - f.start, back = age < f.out;
+    let r, a = f.from;
+    if (back) r = 200 * (1 - (1 - clamp(age / f.out)) ** 2); else {
+        const u = (age - f.out) / (f.at - f.start - f.out), z = clamp(u), i = f.index, w = 2 === mode ? i : 1 === mode && combo >= 2 ? 1 : 0, split = clamp((z - .18) / .44);
+        a += (f.turn || 0) * split * split * (3 - 2 * split);
+        const q = f.turn ? clamp((z - .18) / .82) : z;
+        1 === w && (a += .65 * Math.sin(Math.PI * q)), 2 === w && (a += .19 * Math.asin(Math.sin(5 * q * Math.PI))), 
+        3 === w && (a -= .6 * Math.sin(Math.PI * q)), r = !f.out && i > 0 && 2 === mode ? 200 * (1 - u ** ((f.at - f.start) / 1050)) : 200 * (1 - u + (1 === w ? .67 : 2 === w ? -.38 : 3 === w ? .35 : 0) * q * (1 - q) * (f.turn ? .82 : 1));
+    }
+    return [ Math.cos(a) * r, Math.sin(a) * r ];
+}
+
+$("reviewAlly").onclick = () => openTutorial(!0), $("reviewEnemy").onclick = () => openTutorial(!1), 
+$("continueTutorial").onclick = closeTutorial, tutorial.oncancel = e => {
+    e.preventDefault(), closeTutorial();
+}, $("repeatAttack").onclick = () => {
+    $("repeatAttack").hidden || (({attacker: attacker, hp: hp, turn: turn, mode: mode, bonus: bonus} = practice), 
+    attacker.hp = practice.enemyHp, attacker.type = mode, selectTarget(attacker), flights = [], 
+    particles = [], release = [], pulse = -1e3, combo = amount = damage = 0, guarded = !1, 
+    timing = "", last = performance.now(), $("side").textContent = "ENEMY", $("turn").setAttribute("data-side", "enemy"), 
+    rearView = rearPlatform, show("windup"));
+};
+
+const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+
+function judge(delta, timeout = !1) {
+    if (timeout || Math.abs(delta) > windowMs()) return timing = delta < 0 ? "EARLY" : "LATE", 
+    combo ? (release = lastReflected, pulse = t) : (guarded = !timeout && Math.abs(delta) <= guardMs(), 
+    motherSaved = motherReady && !guarded, motherSaved && (motherReady = !1), damage = motherSaved ? 0 : guarded ? 5 : 20, 
+    hp = Math.max(0, hp - damage), battleSound(guarded || motherSaved ? "guard" : "damage")), 
+    void finish();
+    const group = flights.filter(f => f.at === flights[0].at);
+    lastReflected = group.map(f => f.from + (f.turn || 0)), flights = flights.slice(group.length), 
+    combo++, pulse = t, battleSound("reflect"), firstHint = !1, $("cue").hidden = !0;
+    const factor = 4 === group.length ? 2 : 2 === group.length ? 1.5 : 1;
+    amount = 20 * 2 ** (combo - 1) * factor + 0;
+    const done = combo === counts[mode].length || amount >= attacker.hp;
+    if (function(x, y, n) {
+        if (!reducedMotion?.matches) for (let i = 0; i < n; i++) {
+            const a = i * tau / n, s = 40 + 73 * i % 155;
+            particles.push({
+                x: 0,
+                y: 0,
+                dx: Math.cos(a) * s,
+                dy: Math.sin(a) * s,
+                born: t,
+                h: i % 4 ? 170 + 17 * i % 60 : 45
+            });
+        }
+    }(0, 0, done ? 66 : 18), done) return release = lastReflected, void finish();
+    const next = counts[mode][combo], split = next > group.length, delay = [ 1750, 1640, 1620 ][mode];
+    for (const f of group) for (const sign of split ? [ -1, 1 ] : [ 0 ]) {
+        const angle = reboundAngle(f), at = (2 === mode || glassTurn() ? f.at : t) + delay;
+        flights.push({
+            start: t,
+            at: at,
+            from: angle,
+            turn: sign * Math.PI / next,
+            index: split ? 2 * f.index + (1 === sign ? 1 : 0) : f.index,
+            out: .38 * (at - t)
+        });
+    }
+    flights.sort((a, b) => a.at - b.at);
+}
+
+function advance(now) {
+    if (tutorial.open || paused || now <= last) return;
+    const age = t - started, dtMs = (now - last) * Number($("speed").value);
+    last = now, t += dtMs;
+    const elapsed = t - started;
+    if ("allyTurn" === phase || "enemyTurn" === phase) {
+        const ally = "allyTurn" === phase, u = clamp(elapsed / 800), enter = clamp(5 * u), exit = clamp(4 * (u - .75)), offset = (ally ? 1 : -1) * (exit ** 2 - (1 - enter) ** 2);
+        if ($("turnBanner").style.opacity = enter - exit, $("turnBanner").style.transform = "translate(" + 70 * offset + "%,-50%) rotate(-3deg)", 
+        u < 1) return;
+        ally ? function() {
+            const line = (rescue ? [ "大丈夫です。私、けっこう力持ちなんです。", "駅員さん！　けがしてるんです、この人！", "……ああ、よかった。駅員さん、来てくれた。" ] : chapter ? [ "玲央……けが、してない？", "……うん。私も、ちょっと怖い。", "あの子、駅員さんの手、ぎゅっと握ってる。" ] : [ "迷子を階段まで連れていくね。玲央、道を守って！", "階段まであと少し。そこ、滑るから気をつけて。", "迷子は駅員さんに預けたよ。私も手伝うね。" ])[turn - 1] || (chapter ? "" : [ "玲央、こっちは大丈夫。まだいけるよ。", "あの羽……さっきと同じだね。", "私も見てる。焦らないで。" ][mode]);
+            show("plan", line ? "澪" : "", line);
+        }() : (rearView = rearPlatform, show("windup")), "crow" !== chapter || seen.has(phase) || (seen.add(phase), 
+        openTutorial(ally));
+    } else "cast" === phase && (elapsed >= 510 && (cutIn = !1), age < 600 && elapsed >= 600 && (battleSound(action), 
+    "ward" === action && (bonus = 60), "heal" === action && (hp = Math.min(60, hp + 10)), 
+    "strike" === action && (target.hp = Math.max(0, target.hp - 10)), showAllyHp(), 
+    showEnemyHp()), elapsed >= 1200 && (attacker.hp ? (attacker.attacks++, show("enemyTurn")) : settle()));
+    if ("windup" === phase && t - started >= 1040 && (chapter || (practice = {
+        attacker: attacker,
+        enemyHp: attacker.hp,
+        hp: hp,
+        turn: turn,
+        mode: mode,
+        bonus: bonus
+    }), flights = attackAngles().map((from, i) => ({
+        start: t,
+        at: t + (0 === mode ? 2050 : 1750) + 540 * i,
+        from: from,
+        index: i,
+        out: 0
+    })), show("active")), "impact" === phase && release.length && elapsed >= 200) {
+        const loss = $("counterLoss");
+        $("enemy").value !== attacker.hp && (loss.style.left = 100 * attacker.hp / attacker.max + "%", 
+        loss.style.width = 100 * ($("enemy").value - attacker.hp) / attacker.max + "%", 
+        showEnemyHp());
+        const fade = clamp((elapsed - 200 - 130) / 430);
+        loss.hidden = 1 === fade, loss.style.opacity = 1 - fade, loss.style.transform = "scaleX(" + (reducedMotion?.matches ? 1 : 1 - fade * fade) + ")";
+    }
+    if ("impact" === phase && t - started >= 1200 && settle(), "active" !== phase) return;
+    const dt = t - flights[0].at;
+    dt > (combo ? windowMs() : guardMs()) && judge(dt, !0);
+}
+
+function input() {
+    "active" !== phase || paused || (advance(performance.now()), "active" === phase && t >= flights[0].start + flights[0].out && judge(t - flights[0].at));
+}
+
+for (const action of [ "ward", "heal", "strike" ]) $(action).onclick = () => act(action);
+
+function help(open) {
+    open && ($("size").value = String(foes.length)), $("help").hidden = !open;
+    for (const el of document.querySelectorAll("header,.dock")) el.inert = open;
+    $(open ? "speed" : $("next").hidden ? "hint" : "next").focus();
+}
+
+$("reset").onclick = () => {
+    help(!1), reset();
+}, $("hint").onclick = () => help(!0), $("speed").addEventListener("change", () => {
+    $("retryGuide").hidden = !0;
+}), $("close").onclick = () => help(!1);
+
+let W, H, dpr, advanceFromScene = !1;
+
+function bind(el) {
+    el.onpointerdown = e => {
+        0 === e.button && (e.preventDefault(), input());
+    }, el.onclick = e => {
+        0 === e.detail && input();
+    };
+}
+
+function wrapTab(e, first, last) {
+    "Tab" === e.key && document.activeElement === (e.shiftKey ? first : last) && (e.preventDefault(), 
+    (e.shiftKey ? last : first).focus());
+}
+
+document.addEventListener("pointerdown", e => {
+    advanceFromScene = 0 === e.button && $("next").classList.contains("proceed") && $("help").hidden && !tutorial.open && !e.target.closest("button,dialog,#help");
+}), document.addEventListener("click", e => {
+    advanceFromScene && e.detail && $("next").classList.contains("proceed") && !e.target.closest("button,dialog,#help") && $("next").click(), 
+    advanceFromScene = !1;
+}), $("next").onclick = () => {
+    if (chapter && "won" === phase) {
+        const lines = [];
+        return void window.parent.postMessage({
+            type: "rescued",
+            chapter: chapter,
+            turn: turn,
+            lines: lines,
+            defeated: !attacker.hp,
+            speed: $("speed").value
+        }, "null" === location.origin ? "*" : location.origin);
+    }
+    $("size").value = String(foes.length), reset();
+}, bind(canvas), bind($("hit")), canvas.addEventListener("pointerdown", e => {
+    if ("plan" !== phase || 1 === foes.length || 0 !== e.button) return;
+    const bounds = canvas.getBoundingClientRect(), x = e.clientX - bounds.left, y = e.clientY - bounds.top, distance = s => Math.hypot(s.x - x, s.y - y), pick = slots.find(s => s.foe.hp && Math.abs(x - s.x) <= s.width / 2 && Math.abs(y - s.mark - 5) <= 14) || slots.filter(s => s.foe.hp && distance(s) < 220 * s.scale + 14).sort((a, b) => distance(a) - distance(b))[0];
+    pick && selectTarget(pick.foe);
+}), document.addEventListener("keydown", e => {
+    if (!(e.ctrlKey || e.altKey || e.metaKey)) {
+        if (tutorial.open) return wrapTab(e, $("lessonBody"), $("continueTutorial")), void ([ "Space", "Enter", "Escape" ].includes(e.code) && (e.preventDefault(), 
+        e.repeat || closeTutorial()));
+        if (!$("help").hidden) return "Escape" === e.key && help(!1), void wrapTab(e, $("encounter").hidden ? $("speed") : $("size"), $("close"));
+        if ("Escape" !== e.key || e.repeat || $("hint").disabled) {
+            if (e.target !== $("speed")) if ("KeyR" !== e.code || e.repeat || $("repeatAttack").hidden) {
+                if (chapter && !$("next").hidden && e.target !== $("hint") && [ "Space", "Enter" ].includes(e.code)) return e.preventDefault(), 
+                void (e.repeat || $("next").click());
+                if ("plan" === phase && [ "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown" ].includes(e.key)) {
+                    e.preventDefault();
+                    const horizontal = "ArrowLeft" === e.key || "ArrowRight" === e.key, direction = "ArrowLeft" === e.key || "ArrowUp" === e.key ? -1 : 1, alive = foes.filter(f => f.hp);
+                    if (horizontal && alive.length > 1) selectTarget(alive[(alive.indexOf(target) + direction + alive.length) % alive.length]); else {
+                        const choices = [ ...$("actions").querySelectorAll("button:enabled") ], index = choices.indexOf(document.activeElement);
+                        choices[index < 0 ? 0 : (index + direction + choices.length) % choices.length].focus();
+                    }
+                    return;
+                }
+                if ("plan" === phase && !e.repeat && [ "1", "2", "3" ].includes(e.key)) return e.preventDefault(), 
+                void act([ "ward", "heal", "strike" ][Number(e.key) - 1]);
+                if (paused && "Space" === e.code) return e.preventDefault(), void (e.repeat || $("resume").onclick());
+                "Space" === e.code && ($("hint").disabled || e.repeat) && (e.preventDefault(), e.repeat || input());
+            } else $("repeatAttack").onclick();
+        } else $("hint").click();
+    }
+}), document.addEventListener("visibilitychange", () => {
+    last = performance.now(), document.hidden && !tutorial.open && [ "active", "windup", "wave" ].includes(phase) && (paused = !0, 
+    $("resume").hidden = !1, $("hit").hidden = !0);
+}), $("resume").onclick = () => {
+    if (paused && (paused = !1, last = performance.now(), $("resume").hidden = !0, $("hit").hidden = "active" !== phase && "wave" !== phase, 
+    "active" === phase)) {
+        const extra = Math.max(0, 850 - (flights[0].at - t));
+        for (const f of flights) t - f.start >= f.out && (f.start += Math.min(extra, t - f.start - f.out)), 
+        f.at += extra;
+    }
+};
+
+const backdrop = document.createElement("canvas");
+
+function paintPlatform(g, img, anchorY, behind = !1, width = W, height = H) {
+    const k = Math.max(width / img.width, height / img.height * 1), w = k * img.width, h = k * img.height;
+    g.drawImage(img, (width - w) / 2, (height - h) * anchorY, w, h);
+}
+
+function resize() {
+    W = canvas.clientWidth, H = canvas.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1), 
+    canvas.width = backdrop.width = Math.round(W * dpr), canvas.height = backdrop.height = Math.round(H * dpr);
+    const g = backdrop.getContext("2d");
+    g.scale(dpr, dpr), platform && paintPlatform(g, platform, .59);
+}
+
+window.addEventListener("resize", resize), resize();
+
+const scarves = [ [ 191, 273, "M76 265 H181 L196 278 L174 386 V427 H76Z" ], [ 161, 282, "M0 265 H141 Q154 285 169 268 V319 L126 374 V430 H0Z" ] ], tail = [ 259, 207, "M90 0 H354 V172 Q272 166 243 204 L181 261 H90Z" ];
+
+function cel(sheet, i, w, h, x, y, k, swing) {
+    const sx = i * w % sheet.width, sy = Math.floor(i * w / sheet.width) * h;
+    if (!swing || reducedMotion?.matches) return void c.drawImage(sheet, sx, sy, w, h, -x * k, -y * k, w * k, h * k);
+    const [px, py, outline] = swing, angle = swing === tail ? .12 * Math.sin(t / 360) : .08 + .075 * Math.sin(t / 460) + .026 * Math.sin(t / 184), part = new Path2D(outline);
+    c.save(), c.scale(k, k), c.translate(-x, -y), c.save(), c.translate(px + 3, py + (swing === tail ? 6 : 0)), 
+    c.rotate(angle), c.translate(-px, -py), c.clip(part), c.drawImage(sheet, sx, sy, w, h, 0, 0, w, h), 
+    c.restore(), part.rect(0, 0, w, h), c.clip(part, "evenodd"), c.drawImage(sheet, sx, sy, w, h, 0, 0, w, h), 
+    c.restore();
+}
+
+function mio() {
+    if (mioSheet) {
+        const i = "won" === phase || "lost" === phase || "impact" === phase && damage && !guarded && t - started < 650 ? 2 : "cast" === phase || "plan" === phase ? 1 : 0;
+        return void cel(mioSheet, i, 512, 1024, [ 289, 214, 236 ][i], 1003, .254, scarves[i]);
+    }
+}
+
+const wardPoses = [ [ 426, 482, 553, 263 ], [ 335, 484, 490, 320 ], [ 347, 458, 515, 297 ], [ 321, 459, 476, 346 ] ], returnPoses = [ [ 377, 442, 487, 382 ], [ 377, 442, 491, 332 ], [ 377, 443, 522, 240 ], [ 377, 443, 528, 246 ] ];
+
+function leo(pose) {
+    if (pose) return c.save(), pose.sheet === wardSheet && (c.imageSmoothingQuality = "low"), 
+    cel(pose.sheet, pose.index, 768, 512, pose.x, pose.y, pose.k), void c.restore();
+    reoSheet && ("won" === phase ? cel(reoSheet, 3, 768, 512, 380, 460, .225) : "lost" === phase || "cast" === phase && "heal" === action ? cel(reoSheet, 0, 768, 512, 372, 446, .235) : cel(reoSheet, 1, 768, 512, 366, 458, .223, tail));
+}
+
+const parryPoses = [ [ 20, 0, 533 ], [ 614, 30, 535 ], [ 21, 607, 1177 ], [ 638, 607, 1177 ] ];
+
+function portraitShot(slim) {
+    const age = t - started, call = "cast" === phase, [opening, ending] = portrait.cuts, end = call ? 510 : 1e3 * ending.duration;
+    if (age >= end) return;
+    const width = call ? 1280 : Math.max(1280, Math.ceil(720 * W / H));
+    if (closeup.width !== width && (closeup.width = width), portrait.draw(call ? opening.duration * age / end : opening.duration + age / 1e3), 
+    c.save(), call) {
+        const w = Math.min(W * (slim ? .6 : .35), 1.12 * H), h = Math.min(H * (slim ? .43 : .81), 720 * w / 700), y = slim ? .905 * H - h : .57 * (H - h), k = h / 720;
+        c.beginPath(), c.moveTo(0, y + .045 * h), c.lineTo(.865 * w, y), c.lineTo(w, y + .945 * h), 
+        c.lineTo(0, y + h), c.closePath(), c.clip(), c.translate(w, 0), c.scale(-1, 1), 
+        c.drawImage(closeup, Math.min(0, .635 * w - 765 * k), y, 1280 * k, h), c.strokeStyle = "#b5edff", 
+        c.lineWidth = 3, c.stroke();
+    } else {
+        const k = Math.min(H / 720, W / 510);
+        c.globalAlpha = clamp((end - age) / 180), 720 * k < H && (c.fillStyle = "#071327", 
+        c.fillRect(0, 0, W, H)), c.translate(W, 0), c.scale(-1, 1), c.drawImage(closeup, (W - width * k) / 2, (H - 720 * k) / 2, width * k, 720 * k);
+    }
+    c.restore();
+}
+
+function opalLight(x, y, r, shine) {
+    if (!shine) return;
+    c.save(), c.globalAlpha *= shine;
+    const light = c.createRadialGradient(x, y, 0, x, y, r);
+    light.addColorStop(0, "#f5ffff"), light.addColorStop(.25, "#87fffedb"), light.addColorStop(.6, "#6bc6ff60"), 
+    light.addColorStop(1, "#547fff00"), circle(x, y, r, light), c.restore();
+}
+
+function wetLight(x, shine) {
+    c.save(), c.translate(x, 1), c.scale(1, .16), opalLight(0, 0, 96, .78 * shine), 
+    c.restore();
+}
+
+function shield(open, shine) {
+    if (!shine) return;
+    c.save(), c.globalAlpha *= shine, c.translate(33, -40), c.scale(open, open), c.translate(-33, 40);
+    const facet = c.createLinearGradient(18, -67, 83, -67);
+    facet.addColorStop(0, "#8ce9ff00"), facet.addColorStop(.7, "#42bfff65"), facet.addColorStop(1, "#aeffffdf"), 
+    shape("M-25 -131 Q46 -149 75 -90 Q97 -43 60 5 L39 4 Q64 -39 47 -76 Q31 -116 -25 -131Z", facet), 
+    c.lineWidth = 1, shape("M-25 -131 L40 -108 75 -90 57 -58 82 -41 49 -18 60 5 M40 -108 L47 -76 75 -90 M47 -76 L57 -58 49 -18", null, "#c8faff9e"), 
+    c.shadowColor = "#69ecff", c.shadowBlur = 14, c.lineWidth = 2, shape("M-25 -131 Q46 -149 75 -90 Q97 -43 60 5", null, "#dbffff"), 
+    c.lineWidth = .8, shape("M-3 -140 Q54 -142 81 -92 M87 -23 Q83 -10 71 5", null, "#bca7ff"), 
+    c.restore();
+}
+
+function warmHands(age, shine) {
+    c.save(), c.globalAlpha = shine;
+    const light = c.createRadialGradient(32, -124, 0, 32, -124, 118);
+    light.addColorStop(0, "#fffbd6"), light.addColorStop(.22, "#ffce79c9"), light.addColorStop(1, "#ff884400"), 
+    circle(32, -124, 118, light), c.shadowBlur = 11, c.shadowColor = "#ffae4f";
+    for (let i = 0; i < 16; i++) {
+        const u = (age / 1200 + i / 16) % 1;
+        circle(14 + 71 * Math.sin(4 * i + 5 * u), -12 - 232 * u, 3.8 * Math.sin(u * Math.PI), "#fff0bb");
+    }
+    c.restore();
+}
+
+function actorScale(slim) {
+    return Math.min(W / (slim ? 450 : 900), H / (slim ? 670 : 530));
+}
+
+function leap(age, hit, shot, x, y, k) {
+    const u = age < 600 ? (age - 300) / 300 : (975 - age) / 375, reach = 1 - (1 - u) ** 2, dx = (hit.x - shot.left) / shot.zoom - x - 69 * k, dy = (hit.y - shot.top) / shot.zoom - y + 78 * k;
+    c.save(), c.translate(x + dx * reach, y), c.globalAlpha = .7 - .55 * reach, c.beginPath(), 
+    c.ellipse(0, 0, 44 * k, 6 * k, 0, 0, tau), c.fillStyle = "#04142b", c.fill(), c.globalAlpha = 1, 
+    c.translate(0, dy * reach - 32 * k * 4 * u * (1 - u)), c.scale(k, k), c.drawImage(void 0, -57, -83, 134, 268 / 3), 
+    c.restore();
+}
+
+function stance(isLeo, age) {
+    if (reducedMotion?.matches) return;
+    const breath = Math.sin(t / (isLeo ? 315 : 490) + (isLeo ? 0 : 1.4)), weight = Math.sin(t / (isLeo ? 560 : 760)), brace = "enemyTurn" === phase ? clamp(age / 550) : 0, recoil = "impact" === phase && damage ? Math.sin(Math.PI * clamp(age / 560)) : 0, reach = "cast" === phase ? Math.sin(Math.PI * clamp(age / 1200)) : 0, lean = isLeo ? .055 * weight + .025 * breath + .08 * brace - .14 * recoil : .046 + .023 * weight + .009 * breath + .04 * brace + .046 * reach - .085 * recoil, dip = (isLeo ? .032 : .013) * (1 - breath) + (isLeo ? .045 : .024) * brace + .045 * recoil;
+    c.transform(1, 0, -lean, 1 - dip, 0, 0);
+}
+
+function shape(d, fill, stroke) {
+    const p = new Path2D(d);
+    fill && (c.fillStyle = fill, c.fill(p)), stroke && (c.strokeStyle = stroke, fill && (c.lineWidth = 1.45), 
+    c.stroke(p));
+}
+
+const foeFrames = [ [ [ 4, 84, 786, 388, 405, 269, .56 ], [ 855, 0, 628, 506, 1150, 269, .61 ], [ 63, 486, 640, 531, 380, 752, .6 ], [ 810, 545, 652, 478, 1134, 774, .58 ] ], [ [ 0, 0, 627, 627, 315, 326, .61 ], [ 627, 0, 627, 627, 941, 338, .61 ], [ 0, 627, 600, 627, 315, 957, .61 ], [ 600, 627, 654, 627, 941, 954, .61 ] ], [ [ 0, 0, 627, 627, 316, 340, .53 ], [ 627, 0, 627, 627, 943, 340, .53 ], [ 0, 627, 627, 627, 316, 967, .53 ], [ 627, 627, 627, 627, 943, 967, .53 ] ] ], motions = [ [ [ 0, 0 ], [ 90, 1 ], [ 340, 2 ], [ 540, 3 ], [ 745, 0 ] ], [ [ 0, 0 ], [ 65, 1 ], [ 165, 2 ], [ 280, 1 ], [ 345, 3 ], [ 645, 0 ] ], [ [ 0, 0 ], [ 65, 1 ], [ 245, 0 ], [ 315, 2 ], [ 495, 0 ], [ 565, 3 ], [ 745, 0 ] ] ];
+
+function frameAt(type, ms) {
+    const pose = ms < 0 ? 0 : motions[type].findLast(([start]) => ms >= start)[1];
+    return foeFrames[type][pose];
+}
+
+function creature(ms, type = mode) {
+    const sheet = foeSheets[type];
+    if (sheet) {
+        const [x, y, w, h, ox, oy, k] = frameAt(type, ms), hover = ms < 0 && 2 !== type ? 6 * Math.sin(.003 * t + 2 * type) : 0;
+        c.save(), "active" !== phase && (c.shadowColor = 1 === type ? "#f7d1ff99" : "#b7eaffef", 
+        c.shadowBlur = 5 * dpr, c.shadowOffsetY = -dpr), c.drawImage(sheet, x, y, w, h, (x - ox) * k, (y - oy) * k + hover, w * k, h * k), 
+        c.restore();
+    }
+}
+
+const casts = [ [ [ 340, 460, 349, 1007, 0 ] ], [ [ 345, 465, 810, 871, 0 ], [ 345, 465, 1071, 871, 0 ] ], [ [ 65, 180, 944, 155, 0 ], [ 315, 430, 134, 873, 1 ], [ 565, 680, 1142, 866, 2 ] ] ];
+
+function drop(x, y, angle, color) {
+    c.save(), c.translate(x, y), c.rotate(angle);
+    const glow = c.createRadialGradient(0, 0, 2, 0, 0, 32);
+    glow.addColorStop(0, color + "99"), glow.addColorStop(1, color + "00"), circle(0, 0, 32, glow);
+    const liquid = c.createRadialGradient(-4, -5, 1, 0, 0, 15);
+    liquid.addColorStop(0, "#ffffffcf"), liquid.addColorStop(.33, color + "b3"), liquid.addColorStop(.61, color + "55"), 
+    liquid.addColorStop(.83, color + "d9"), liquid.addColorStop(1, "#fffde9"), c.fillStyle = liquid, 
+    c.beginPath(), c.moveTo(-22, 0), c.bezierCurveTo(-11, -4, -8, -12, 1, -12), c.bezierCurveTo(17, -12, 17, 12, 1, 12), 
+    c.bezierCurveTo(-8, 12, -11, 4, -22, 0), c.fill(), c.strokeStyle = color, c.lineWidth = 1.3, 
+    c.stroke(), c.strokeStyle = "#fffef5", c.lineWidth = 2.4, c.lineCap = "round", c.beginPath(), 
+    c.arc(1, 0, 8.7, -1.4, -.36), c.stroke(), circle(-3, 6, 1.8, "#ffffffdc"), c.restore();
+}
+
+function circle(x, y, r, color, width = 0) {
+    c.beginPath(), c.arc(x, y, r, 0, tau), width ? (c.lineWidth = width, c.strokeStyle = color, 
+    c.stroke()) : (c.fillStyle = color, c.fill());
+}
+
+function textAt(str, x, y, color, size) {
+    c.font = "600 " + size + "px system-ui", c.fillStyle = color, c.textAlign = "center", 
+    c.fillText(str, x, y);
+}
+
+function drawFoe(foe, x, y, scale, cx, cy, radius) {
+    const slash = "cast" === phase && "strike" === action && target === foe, age = t - started - 600;
+    c.save(), c.translate(x, y), c.scale(scale, scale), slash && age >= 0 && (c.translate(30 * Math.sin(age / 47) * clamp(1 - age / 320), 0), 
+    foe.hp || (c.globalAlpha = clamp(1 - age / 480))), foe === attacker ? function(shiftX, shiftY, zoom) {
+        const age = t - started, ms = "windup" === phase ? age : -1;
+        if ("won" === phase || "lost" === phase || !foeSheets[attacker.type]) return;
+        const hitAge = age - (release.length ? 200 : 0), vanish = "impact" !== phase || attacker.hp ? 1 : clamp(1 - hitAge / 680), fade = "active" === phase ? .32 : Math.max(.32, clamp((1040 - ms) / 390));
+        c.save(), c.globalAlpha *= fade * vanish, "impact" === phase && amount && hitAge >= 0 && c.translate(10 * Math.sin(hitAge / 16) * clamp(1 - hitAge / 400), -14 * clamp(1 - hitAge / 350));
+        const aura = c.createRadialGradient(0, 0, 5, 0, 0, 206);
+        aura.addColorStop(0, [ "#8fb8ec", "#af6fd2", "#387f93" ][mode]), aura.addColorStop(1, "#14203c00"), 
+        c.fillStyle = aura, c.fillRect(-210, -210, 420, 420), creature(ms), c.save(), c.globalAlpha *= .2, 
+        c.translate(0, 199), c.scale(1, -.23), creature(ms), c.restore(), c.restore(), ms >= 0 && function(ms, shiftX, shiftY, zoom) {
+            const angles = attackAngles(), shots = casts[mode];
+            for (const [start, fire, px, py, i] of shots) {
+                if (ms < start) continue;
+                const [, , , , ox, oy, k] = frameAt(attacker.type, fire);
+                let x = (px - ox) * k, y = (py - oy) * k;
+                isMirror() && (x = (glassTurn() ? 1 : -1) * (114 - .49 * x), y *= .49);
+                const a = angles[i], tx = shiftX + 200 * zoom * Math.cos(a), ty = shiftY + 200 * zoom * Math.sin(a), charge = clamp((ms - start) / (fire - start)), u = clamp((ms - fire) / (1040 - fire)), color = 0 === i ? "#ffcc67" : "#de98fc", join = 1 === mode ? clamp(u / .72) : u;
+                if (1 === mode && px > ox && 1 === join) continue;
+                c.save(), c.shadowColor = color, c.shadowBlur = 12 + 12 * charge;
+                const dx = x + (tx - x) * join, dy = y + (ty - y) * u, merge = 1 === mode ? Math.sin(Math.PI * clamp((u - .67) / .3)) : 0, r = 4 + 7 * charge + 2 * u + 8 * merge;
+                if (merge && circle(dx, dy, 20 + 27 * (u - .67) / .3, "#ffedab", 2 * merge), u > 0) {
+                    const tail = clamp(6 * (1 - u));
+                    c.strokeStyle = color, c.lineWidth = 4, c.globalAlpha = .65, c.beginPath(), c.moveTo(dx, dy), 
+                    c.lineTo(dx + (x - dx) * tail * .24, dy + (y - dy) * tail * .24), c.stroke(), c.globalAlpha = 1;
+                }
+                circle(dx, dy, r, color), circle(dx, dy, .47 * r, "#fffde7"), c.restore();
+            }
+        }(ms, shiftX, shiftY, zoom);
+    }((cx - x) / scale, (cy - y) / scale, radius / scale) : creature(-1, foe.type), 
+    c.restore();
+}
+
+function reflectLight(ms) {
+    const fade = clamp(1 - ms / 360);
+    if (!fade) return;
+    const still = reducedMotion?.matches, r = 36 + (still ? 0 : 128 * (1 - fade ** 2));
+    if (c.save(), c.globalAlpha = fade, circle(0, 0, r, "#9afff6", 3 * fade), !still) {
+        opalLight(0, 0, 82, fade ** 2);
+        const length = (12 + 4 * Math.min(combo, 4)) * fade;
+        for (let i = 0; i < 6; i++) c.rotate(tau / 6), c.beginPath(), c.moveTo(0, r - length), 
+        c.lineTo(3, r), c.lineTo(0, r + length), c.lineTo(-3, r), c.fillStyle = i % 2 ? "#ffedb6" : "#e5ffff", 
+        c.fill();
+    }
+    c.restore();
+}
+
+let waitingSince;
+
+if (window.Image) {
+    (async function() {
+        if ([platform, mioSheet, reoSheet] = await Promise.all([ loadSheet("platform-battle"), loadActor("mio-battle"), loadActor("reo-battle") ]), 
+        resize(), window.createMioScene) {
+            const g = closeup.getContext("2d");
+            g.save(), g.translate(closeup.width, 0), g.scale(-1, 1), paintPlatform(g, platform, .59, !1, closeup.width, closeup.height), 
+            g.restore(), portrait = await window.createMioScene(closeup, {
+                loadActor: loadActor,
+                rain: !0
+            });
+        }
+    })().catch(error => {
+        console.warn(error), platform || (platform = null);
+    }), loadSheet("platform-rear").then(img => rearPlatform = img).catch(console.warn), 
+    loadActor("reo-ward").then(img => wardSheet = img).catch(console.warn), loadActor("reo-parry").then(img => parrySheet = img).catch(console.warn), 
+    loadActor("reo-return").then(img => returnSheet = img).catch(console.warn);
+    const enemies = [ "crow", "butterfly", "serpent" ];
+    for (const [i, name] of enemies.entries()) chapter && i !== (rescue ? 1 : 0) || loadSheet(name + "-battle").then(img => foeSheets[i] = img).catch(error => {
+        console.warn(error), foeSheets[i] = null;
+    });
+}
+
+reset(), requestAnimationFrame(function frame(now) {
+    if (!document.hidden) {
+        const missing = foes.find(foe => !foeSheets[foe.type]);
+        if (platform && !missing) void 0 !== waitingSince && (last = now), waitingSince = void 0, 
+        $("retryArt") && ($("retryArt").remove(), $("message").hidden = !0, $("line").textContent = ""), 
+        advance(now), function() {
+            const since = t - pulse, live = "active" === phase, next = flights[0], delta = live ? next.at - t : 1 / 0, range = windowMs(), slim = (W <= 760 || W < H) && H > 540, shot = function(slim) {
+                const age = t - started, smooth = u => {
+                    const v = clamp(u);
+                    return v * v * (3 - 2 * v);
+                }, behind = "windup" === phase || "active" === phase;
+                let zoom = 1, x = .5, y = .5;
+                return behind ? (zoom = (1.24 + .1 * ("active" === phase ? 1 : smooth(age / 630))) / 1.2, 
+                y = .53) : "plan" === phase ? (zoom += smooth((age - 180) / 400) * (1 - smooth((age - 980) / 500)) * (slim ? .075 : .12), 
+                x = .33, y = .69) : "cast" === phase ? (zoom += .15 * Math.sin(Math.PI * age / 1200), 
+                x = slim ? .34 : .18, y = .72) : "allyTurn" === phase || "enemyTurn" === phase ? zoom = 1 : "impact" === phase ? (zoom += (damage || release.length ? .16 : .32) * (1 - smooth((age - 380) / 800)), 
+                x = motherSaved ? .22 : damage ? .07 : release.length ? .42 : .98, y = .45) : "answer" !== phase && "wave" !== phase && "breath" !== phase && (zoom += .08 * smooth(age / 620)), 
+                {
+                    behind: behind,
+                    zoom: zoom,
+                    left: W * x * (1 - zoom),
+                    top: H * y * (1 - zoom)
+                };
+            }(slim);
+            c.setTransform(dpr, 0, 0, dpr, 0, 0), c.save(), c.translate(shot.left, shot.top), 
+            c.scale(shot.zoom, shot.zoom), function(behind) {
+                const along = behind && rearView;
+                if (along) {
+                    paintPlatform(c, rearView, .75, !0);
+                    const x = .5 * W, y = .46 * H, mist = c.createRadialGradient(x, y, 0, x, y, Math.min(.78 * W, .52 * H));
+                    mist.addColorStop(0, "#6895cc94"), mist.addColorStop(.55, "#3e659d85"), mist.addColorStop(1, "#324f7f00"), 
+                    c.fillStyle = mist, c.fillRect(0, 0, W, H);
+                } else c.drawImage(backdrop, 0, 0, W, H);
+                const time = reducedMotion?.matches ? 0 : t;
+                for (let layer = 0; layer < 2; layer++) {
+                    c.strokeStyle = layer ? "#b9e4ff53" : "#aed6ff35", c.lineWidth = layer ? 1.15 : .7, 
+                    c.beginPath();
+                    for (let i = layer; i < Math.min(spray.length, .22 * W); i += 2) {
+                        const p = spray[i], speed = .23 + .15 * layer + .17 * p.depth, y = (p.y * H * .55 + time * speed) % (.55 * H) + .15 * H, slope = .1 + .07 * p.offset, x = p.x * (W + .13 * H) - y * slope;
+                        if (along && x > .5 * W) continue;
+                        const length = 38 * speed;
+                        c.moveTo(x, y), c.lineTo(x - length * slope, y + length);
+                    }
+                    c.stroke();
+                }
+                for (let i = 0; i < 28; i++) {
+                    const age = time / 980 + spray[i].offset, k = age % 1, p = spray[(i + 29 * Math.floor(age)) % spray.length], x = p.x * W, y = H * (.64 + .28 * p.y);
+                    if (along && y / H < .94 - .8 * x / W) continue;
+                    c.strokeStyle = "rgba(157,220,251," + .36 * (1 - k) + ")";
+                    const r = k * (14 + 14 * p.depth);
+                    c.beginPath(), c.ellipse(x, y, r, .13 * r, 0, 0, tau), c.stroke();
+                }
+            }(shot.behind), c.restore(), cutIn && "cast" === phase && portraitShot(slim);
+            const baseScale = Math.min(W / (slim ? 740 : 900), H / (slim ? 640 : 740));
+            let scale = (shot.behind ? Math.min(W / 640, H / 720) : baseScale) * shot.zoom, ex = shot.behind ? .5 * W : shot.left + Math.min(.975 * W - 216 * baseScale, W * (slim ? .68 : .69)) * shot.zoom, ey = shot.behind ? .5 * H : shot.top + Math.max(.19 * H + 174 * baseScale, H * (slim ? .36 : .415)) * shot.zoom;
+            const radius = Math.min(W / 632, H / (H <= 540 ? 720 : 675)), cx = W / 2, cy = .51 * H;
+            if (foes.length > 1 && !shot.behind && "lost" !== phase && "won" !== phase) {
+                const slot = function(slim, cx, cy, radius, shot) {
+                    slots = function(slim, shot) {
+                        const n = foes.length, positions = slim ? [ [], [], [ [ .31, .34 ], [ .75, .36 ] ], [ [ .22, .33 ], [ .51, .45 ], [ .8, .33 ] ], [ [ .32, .315 ], [ .74, .315 ], [ .48, .5 ], [ .84, .5 ] ] ] : [ [], [], [ [ .58, .39 ], [ .84, .49 ] ], [ [ .52, .44 ], [ .71, .34 ], [ .86, .55 ] ], [ [ .56, .35 ], [ .81, .35 ], [ .58, .61 ], [ .84, .61 ] ] ], scale = slim ? Math.min(W / (2 === n ? 1090 : 1510), H / 2600) : Math.min(W / (2 === n ? 1680 : 1900), H / (2 === n ? 1200 : 3 === n ? 1520 : 1700)), width = Math.min(86, .19 * W);
+                        return positions[n].map(([x, y], i) => {
+                            const sx = shot.left + x * W * shot.zoom, sy = shot.top + y * H * shot.zoom;
+                            return {
+                                x: sx,
+                                y: sy,
+                                scale: scale * shot.zoom,
+                                foe: foes[i],
+                                mark: sy + scale * shot.zoom * 155 + 9,
+                                width: width
+                            };
+                        });
+                    }(slim, shot);
+                    for (const s of slots) {
+                        const {foe: foe, x: x, y: y, scale: scale, mark: mark, width: width} = s, active = foe === attacker;
+                        (foe.hp || "impact" === phase && active || "cast" === phase && foe === target) && (drawFoe(foe, x, y, scale, cx, cy, radius), 
+                        "plan" === phase && (c.fillStyle = "#040f22eb", c.fillRect(x - width / 2, mark - 7, width, 23), 
+                        c.fillStyle = "#ff9889", c.fillRect(x - width / 2, mark + 14, width * foe.hp / foe.max, 3), 
+                        target === foe && (c.strokeStyle = "#92faff", c.lineWidth = 1.5, c.strokeRect(x - width / 2 - 1, mark - 8, width + 2, 26)), 
+                        textAt(foe.tag + "  " + foe.hp, x, mark + 9, "#effaff", 13), active && (c.save(), 
+                        c.translate(x - width / 2 - 9 + 2 * Math.sin(.005 * t), mark + 4), shape("M-5 -7 L5 0 -5 7Z", "#ffce68", "#fff2bc"), 
+                        c.restore())));
+                    }
+                    return slots[foes.indexOf(attacker)];
+                }(slim, cx, cy, radius, shot);
+                ex = slot.x, ey = slot.y, scale = slot.scale;
+            } else drawFoe(attacker, ex, ey, scale, cx, cy, radius);
+            live && (c.fillStyle = "#030c20a8", c.fillRect(0, 0, W, H)), c.save(), shot.behind || (c.translate(shot.left, shot.top), 
+            c.scale(shot.zoom, shot.zoom));
+            const hit = foes.length > 1 && "cast" === phase ? {
+                ...slots[foes.indexOf(target)]
+            } : {
+                x: ex,
+                y: ey
+            }, source = function(slim, shot, radius, hit) {
+                c.imageSmoothingQuality = "medium";
+                const foot = Math.min(.768, 1 - (slim ? 157 : H <= 540 ? 89 : 144) / H), base = Math.min(actorScale(slim), slim && foes.length > 1 && ![ "won", "lost" ].includes(phase) ? H * (foot - .5) / 240 : 1 / 0), age = t - started, cast = "cast" === phase ? Math.sin(Math.PI * clamp(age / 1200)) : 0;
+                if (shot.behind) {
+                    const room = W / 2 - 207 * radius + .22 * Math.max(0, H - W), size = Math.min(W / 360, H / 295, room / 112), live = "active" === phase, since = t - pulse, x = Math.min(W * (slim ? .27 : .24), room - 47 * size), index = live ? since < 135 ? 2 : since < 255 ? 3 : flights[0].at - t < 240 ? 1 : 0 : 0, glow = live ? clamp(1 - since / 315) : bonus ? clamp(1 - age / 480) : 0;
+                    return c.save(), c.translate(x, slim ? .86 * H : Math.min(.93 * H, H - 42)), c.scale(size, size), 
+                    live && (c.globalAlpha = .54 + .38 * glow), wetLight(4, glow), stance(!0, age), 
+                    opalLight(0, -52, 82, .48 * glow), function(index) {
+                        if (parrySheet) {
+                            const [x, y, feet] = parryPoses[index], k = .206;
+                            return void c.drawImage(parrySheet, x, y, 560, 580, -292 * k, (y - feet) * k, 560 * k, 580 * k);
+                        }
+                        reoSheet && cel(reoSheet, 2, 768, 512, 410, 475, .234);
+                    }(index), void c.restore();
+                }
+                let source;
+                const pose = function(age) {
+                    let sheet, poses, index, k;
+                    if ("cast" === phase && "ward" === action ? (sheet = wardSheet, poses = wardPoses, 
+                    k = .194, index = age < 210 ? 0 : age < 450 ? 1 : 2) : "impact" === phase && damage ? (sheet = wardSheet, 
+                    poses = wardPoses, k = .194, index = age < (guarded ? 260 : 440) ? 3 : 2) : "impact" === phase && release.length ? (sheet = returnSheet, 
+                    poses = returnPoses, k = .21, index = age < 55 ? 0 : age < 110 ? 1 : age < 335 ? 2 : 3) : "enemyTurn" !== phase && "breath" !== phase || (sheet = wardSheet, 
+                    poses = wardPoses, k = .208, index = 2), !sheet) return;
+                    const [x, y, gemX, gemY] = poses[index];
+                    return {
+                        sheet: sheet,
+                        index: index,
+                        x: x,
+                        y: y,
+                        k: k,
+                        opalX: (gemX - x) * k,
+                        opalY: (gemY - y) * k
+                    };
+                }(age), ending = "won" === phase || "lost" === phase, calling = cutIn && "cast" === phase, positions = ending ? [ [ mio, slim ? .33 : .415, foot - .033, 1.1 ], [ leo, slim ? .7 : .61, foot, 1.1 ] ] : [ [ mio, slim ? .219 : .17, foot - .033, 1 ], [ leo, slim ? .51 : .34, foot, .91 ] ];
+                for (const [render, x, y, k] of positions) {
+                    const isLeo = render === leo;
+                    if (calling && !isLeo) continue;
+                    const striking = isLeo && void 0, actorX = W * (calling ? slim ? .7 : .398 : x);
+                    if (striking && age >= 300 && age <= 975) {
+                        leap(age, hit, shot, actorX, H * y, base * k);
+                        continue;
+                    }
+                    c.save();
+                    const focus = striking ? 1 : calling ? 1.12 : isLeo ? 1 + .32 * cast : 1;
+                    c.translate(actorX, H * y), c.scale(base * k * focus, base * k * focus), isLeo && "strike" === action && !striking && c.translate(70 * cast ** 3, -36 * cast ** 3), 
+                    isLeo && "cast" === phase && "heal" === action && (c.translate(-23 * cast, -32 * cast), 
+                    c.scale(-1, 1)), ending && isLeo && c.scale(-1, 1), c.save(), c.globalAlpha = .17, 
+                    c.scale(1, -.33), stance(isLeo, age), render(pose), c.restore();
+                    const shadow = c.createRadialGradient(0, 0, 0, 0, 0, 68);
+                    if (shadow.addColorStop(0, "#020a1abf"), shadow.addColorStop(1, "#020a1a00"), c.save(), 
+                    c.scale(isLeo ? 1.2 : 1, .15), circle(0, 0, 68, shadow), c.restore(), stance(isLeo, age), 
+                    isLeo && (pose || cast && "ward" === action)) {
+                        const step = "cast" === phase, glow = step ? clamp(age / 420) * clamp((1200 - age) / 320) : guarded || release.length ? clamp(1 - age / 485) : 0;
+                        if (wetLight(pose?.opalX ?? 33, glow), step ? shield(1 - (1 - clamp((age - 195) / 440)) ** 2, glow) : guarded && shield(1 - .14 * Math.sin(Math.PI * clamp(age / 300)), glow), 
+                        leo(pose), opalLight(pose?.opalX ?? 33, pose?.opalY ?? -40, 26, glow), release.length) {
+                            const m = c.getTransform();
+                            source = {
+                                x: (m.e + m.a * pose.opalX + m.c * pose.opalY) / dpr,
+                                y: (m.f + m.d * pose.opalY) / dpr
+                            };
+                        }
+                    } else render();
+                    if (!isLeo && motherSaved && "impact" === phase) {
+                        c.save(), c.globalAlpha = .72 * Math.sin(Math.PI * clamp(age / 1100)), c.shadowColor = "#bbeaff", 
+                        c.shadowBlur = 14, c.translate(64, -35), c.rotate(.14 * Math.sin(Math.PI * clamp(age / 1100)));
+                        const fin = c.createLinearGradient(-70, -160, 40, -70), colors = [ "#fffaffeb", "#adf7ffab", "#c7afffa0", "#ffbacc98", "#ffe6acaa", "#c0fff8ba", "#ebfcffec" ];
+                        colors.forEach((color, i) => fin.addColorStop(i / (colors.length - 1), color)), 
+                        shape("M0 0 C48 -41 54 -117 5 -165 Q-34 -211 -135 -198 C-85 -170 -92 -116 -77 -81 Q-57 -27 0 0Z", fin, "#fffaff"), 
+                        shape("M-135 -198 Q-18 -173 0 0 M-82 -177 Q25 -120 0 0 M-72 -119 Q-54 -48 0 0", null, "#fffaff85"), 
+                        c.restore();
+                    }
+                    cast && !isLeo && "heal" === action && warmHands(age, cast), c.restore();
+                }
+                return source;
+            }(slim, shot, radius, hit);
+            if (c.restore(), function(hit, scale) {
+                if ("cast" !== phase || "strike" !== action) return;
+                const age = t - started - 600;
+                if (age < -65 || age > 255) return;
+                c.save(), c.translate(hit.x, hit.y);
+                const k = .72 * scale;
+                c.scale(k, k), c.globalAlpha = clamp(1 - age / 255), c.shadowBlur = 5, c.shadowColor = "#ffaf5c", 
+                c.lineCap = "round";
+                for (let i = -1; i <= 1; i++) {
+                    const u = clamp((age + 50 - 15 * i) / 115), x = 9 * i - 24;
+                    c.beginPath(), c.moveTo(x, 29), c.quadraticCurveTo(x + 10 * u, 29 - 42 * u, x + 20 * u + 28 * u * u, 29 - 84 * u + 26 * u * u), 
+                    c.strokeStyle = "#ff993f", c.lineWidth = 4, c.stroke(), c.strokeStyle = "#fffddd", 
+                    c.lineWidth = 1.8, c.stroke();
+                }
+                c.restore();
+            }(hit, actorScale(slim) * shot.zoom), cutIn && "won" === phase && portraitShot(slim), 
+            c.translate(cx, cy), c.scale(radius, radius), live) {
+                circle(0, 0, 207, "#07172c99");
+                for (const r of [ 65, 130, 200 ]) circle(0, 0, r, "#6dace429", 1);
+                for (let i = 0; i < 48; i++) {
+                    const a = i * tau / 48;
+                    circle(200 * Math.cos(a), 200 * Math.sin(a), i % 4 ? 1.4 : 2.5, "#6592b6");
+                }
+                reflectLight(since);
+                const ready = Math.abs(delta) <= range;
+                live && delta < 500 && circle(0, 0, 32 + 49 * clamp(delta / 500), ready ? "#fff5ae" : "#83c5dc", 2), 
+                circle(0, 0, 32, ready ? "#fff5ae" : "#7ebdd7", ready ? 5 : 1.5), c.save(), c.shadowColor = "#64fffb", 
+                c.shadowBlur = ready ? 48 : 22;
+                const vertices = [ [ 0, -26 ], [ 20, -11 ], [ 17, 12 ], [ 0, 26 ], [ -17, 12 ], [ -20, -11 ] ];
+                vertices.forEach(([x, y], i) => {
+                    c.beginPath(), c.moveTo(0, -4), c.lineTo(x, y), c.lineTo(...vertices[(i + 1) % 6]), 
+                    c.fillStyle = [ "#ffefff", "#8cf3f7", "#8abaff", "#ba9eec", "#e4e0ff", "#fff5d9" ][i], 
+                    c.fill();
+                }), c.restore();
+                for (const f of flights.slice().reverse()) {
+                    const out = t - f.start < f.out, active = f.at === next.at, color = out ? "#72f8ff" : active ? "#ffcc67" : "#de98fc";
+                    let [x, y] = point(f, t);
+                    c.save(), c.lineCap = "round";
+                    for (let i = 1; i <= 12; i++) {
+                        const p = point(f, Math.max(f.start, t - 15 * i));
+                        if (c.globalAlpha = (13 - i) / 32, c.lineWidth = 10 - .7 * i, c.strokeStyle = color, 
+                        c.beginPath(), c.moveTo(x, y), c.lineTo(...p), c.stroke(), [x, y] = p, !reducedMotion?.matches) {
+                            const dust = spray[i], v = (dust.offset + t / 500) % 1;
+                            c.globalAlpha = (1 - i / 13) * Math.sin(v * Math.PI), circle(x + v * (dust.x - .5) * 38, y + v * (dust.y - .5) * 38, .8 + 1.8 * dust.depth, color);
+                        }
+                    }
+                    c.restore(), [x, y] = point(f, t);
+                    const [px, py] = point(f, Math.max(f.start, t - 10));
+                    drop(x, y, Math.atan2(y - py, x - px), color), active && !out && circle(x, y, 22, color, 1.7);
+                }
+            }
+            c.save(), source && c.translate((source.x - cx) / radius, (source.y - cy) / radius), 
+            release.length && reflectLight(since), particles = particles.filter(p => t - p.born < 650);
+            for (const p of particles) {
+                const u = (t - p.born) / 650;
+                circle(p.x + p.dx * u, p.y + p.dy * u, 3 * (1 - u), "hsl(" + p.h + " 95% 79%)");
+            }
+            const hitX = ex;
+            release.length && since < 490 && function(x, y, ms) {
+                if (c.save(), c.shadowColor = "#75ffff", c.shadowBlur = 18, ms < 200) {
+                    const u = ms / 200;
+                    for (const angle of release) {
+                        const bend = 1 === release.length ? 0 : 120, ax = .5 * x + bend * Math.cos(angle), ay = .5 * y + bend * Math.sin(angle), dx = x * u * u + 2 * ax * u * (1 - u), dy = y * u * u + 2 * ay * u * (1 - u), trail = c.createLinearGradient(0, 0, dx, dy);
+                        trail.addColorStop(0, "#6beaff00"), trail.addColorStop(1, "#baffff"), c.strokeStyle = trail, 
+                        c.lineWidth = 5, c.beginPath(), c.moveTo(0, 0), c.quadraticCurveTo(ax * u, ay * u, dx, dy), 
+                        c.stroke(), circle(dx, dy, 13, "#65f8ff"), circle(dx, dy, 7, "white");
+                    }
+                } else {
+                    const u = (ms - 200) / 290;
+                    c.globalAlpha = 1 - u, circle(x, y, 24 + 96 * u, "#92ffff", 7 * (1 - u)), circle(x, y, 32 * (1 - u), "#ebffff");
+                }
+                c.restore();
+            }((hitX - (source?.x ?? cx)) / radius, (ey - (source?.y ?? cy)) / radius, since), 
+            c.restore();
+            const counter = "impact" === phase && release.length && !0;
+            if (!counter && combo && ("active" === phase || since < 720)) {
+                c.save(), c.globalAlpha = "active" === phase ? 1 : clamp((720 - since) / 310), c.shadowColor = "#051222", 
+                c.shadowBlur = 10;
+                const comboX = Math.min(258, (W - cx - 16) / radius - 60);
+                textAt(combo + " COMBO  ×" + amount / 20, comboX - 25, 165, "#ceffff", Math.max(24, 12 / radius)), 
+                c.restore();
+            }
+            if ("impact" === phase) {
+                const u = clamp((t - started) / 1150);
+                if (c.save(), c.globalAlpha = clamp(3 * (1 - u)), c.shadowColor = "#071324", c.shadowBlur = 14, 
+                counter && since >= 200) {
+                    const age = since - 200;
+                    c.save(), c.globalAlpha *= clamp(age / 65);
+                    const size = Math.max(32, 17 / radius);
+                    textAt(combo + " COMBO  ×" + amount / 20, 0, 105 + 6 * clamp(age / 130), "#a4ffff", size), 
+                    c.restore();
+                }
+                if (timing && !motherSaved) {
+                    const outcome = guarded ? "GUARD" : combo ? "" : "EARLY" === timing ? "早すぎた" : "遅すぎた";
+                    counter && (c.globalAlpha *= clamp((700 - since) / 150)), textAt(combo ? combo + 1 + "回目 " + timing + "  ·  コンボ終了" : timing + "  ·  " + outcome, 0, (counter ? 50 : 80) - 22 * u, guarded ? "#97e6ef" : "#ffdfa9", counter ? Math.max(21, 12 / radius) : 26);
+                }
+                c.restore();
+            }
+        }(), document.querySelector("main.loading")?.classList.remove("loading"); else {
+            last = now, waitingSince ??= now;
+            const failed = null === platform || missing && null === foeSheets[missing.type];
+            if ((failed || now - waitingSince >= 1e4) && !$("retryArt")) {
+                $("message").hidden = !1, $("line").textContent = failed ? "戦闘の画像を読み込めませんでした。" : "戦闘の画像の読み込みに時間がかかっています。";
+                const retry = document.createElement("button");
+                retry.id = "retryArt", retry.textContent = "再読み込み", retry.onclick = () => location.reload(), 
+                $("message").append(retry);
+            }
+        }
+    }
+    requestAnimationFrame(frame);
+});</script>
+<script src="gamepad.js"></script>
 </html>

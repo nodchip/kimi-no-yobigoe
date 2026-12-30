@@ -19,30 +19,38 @@
 <meta name="twitter:description" content="「ソラ、助けて！」雨の駅で澪の呼び声に応えたのは、小さな白い獣だった。敵の攻撃をはね返し、澪を守る現代ファンタジーRPG。">
 <meta name="twitter:image" content="https://nodchip.github.io/kimi-no-yobigoe/art/share.jpg">
 <meta name="twitter:image:alt" content="雨上がりの並木道で、靴ひもを結ぶ澪と、そばで見上げる白い獣の玲央。『君の呼び声 ―雨の足音―』体験版。">
+<link rel="stylesheet" href="dialogue.css">
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{color-scheme:dark;--ink:#081322;--ice:#b8fff4;--sun:#ffda9c;--serif:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif}
 body{margin:0;background:var(--ink);color:#fff;font-family:system-ui,sans-serif;overflow:hidden;user-select:none}
 main,iframe{position:fixed;inset:0;width:100%;height:100dvh;overflow:hidden;border:0}
-main{--side:clamp(18px,4vw,76px);--bottom:7%;isolation:isolate}
+main{--side:clamp(18px,4vw,76px);isolation:isolate}
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0;touch-action:manipulation}
 button:focus-visible,a:focus-visible{outline:3px solid #ffdea1;outline-offset:4px}
 button:hover{color:var(--ice)}
-#ambient{position:absolute;inset:-60px;background:center/cover;filter:blur(34px) brightness(.34);z-index:-2}
 #picture{width:min(100vw,177.7778dvh);aspect-ratio:16/9;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
 .layer,#light,#record,#night,#stage,#stream{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .layer{object-fit:cover}
+#picture.clearing:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(92deg,transparent 23%,#b6dbff25 37%,transparent 38%,#b6dbff48 53%,transparent 57%,#accff151 69%,transparent 70%),linear-gradient(90deg,transparent,#9bcaff70 70%,#739fcf44);animation:clearRain 2.6s ease-out forwards}
+@keyframes clearRain{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#picture.clearing:after{display:none}}
+#platformShade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#030c214d,transparent 60%,#02091c38 76%,#01081891 100%)}
+#platformShade:before,#platformShade:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 76%,#030918b3 84%,transparent 91%);animation:dimLamp .6s .3s both}
+#platformShade:after{background:linear-gradient(90deg,transparent 86%,#020717c9 96%);animation-delay:1s}
+@keyframes dimLamp{from{opacity:0}to{opacity:1}}
+#platformShade.falling{animation:dimLamp .55s both}
+#platformShade:not(.falling):before,#platformShade:not(.falling):after{animation:none}
 #night{background:#030814}
-#timeline{position:absolute;inset:0;z-index:2;display:grid;place-content:center;text-align:center;pointer-events:none;font:500 clamp(21px,3.3vw,52px) var(--serif);letter-spacing:.18em}
-#when{font:500 clamp(13px,1.5vw,22px) system-ui;color:var(--ice);letter-spacing:.23em}
-#when:after{content:"";display:block;height:1px;width:5em;background:linear-gradient(90deg,transparent,#8ad8cd,transparent);margin:1.3em auto}
 #veil{position:absolute;inset:0;background:black;pointer-events:none;z-index:5}
 main.memory #picture{filter:blur(2px);overflow:hidden}
 @media(prefers-reduced-motion:reduce){main.memory #picture{filter:none}}
 #stream{mix-blend-mode:screen}
 #drops{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #light{background:radial-gradient(circle closest-side,#fff 0%,#a0fff8a3 18%,#44fffd36 50%,transparent 100%);width:19%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);mix-blend-mode:screen;opacity:0}
+#light.gold{width:8%;opacity:1;background:radial-gradient(circle,#fffbd0 3%,#ffdc64 9%,#ffae2988 22%,transparent 66%)}
+#light.gold:after{content:'';position:absolute;inset:38%;border-radius:0 50% 50%;transform:rotate(45deg);background:#fffbdc;box-shadow:0 0 5px 2px #ffb624}
 #record{inset:13% 4% 12%;width:auto;height:auto;background:
  linear-gradient(white,white) left top / 1px 6%,linear-gradient(white,white) left top / 4% 1px,
  linear-gradient(white,white) right top / 1px 6%,linear-gradient(white,white) right top / 4% 1px,
@@ -53,23 +61,12 @@ main.memory #picture{filter:blur(2px);overflow:hidden}
 @keyframes rec{50%{opacity:.26}}
 #stage{background:linear-gradient(#040c1baf,transparent 19%,transparent 65%,#020813a8 84%,#020716f7);z-index:1}
 main.wait #stage{background:linear-gradient(#030a16a6,transparent 19%,transparent 75%,#01091980)}
-header,#foot{position:absolute;left:var(--side);right:var(--side);display:flex;align-items:center;justify-content:space-between;text-shadow:0 1px 6px #030714;z-index:2}
+header{position:absolute;left:var(--side);right:var(--side);display:flex;align-items:center;justify-content:space-between;text-shadow:0 1px 6px #030714;z-index:2}
 header{top:3%}
-#place{font:600 clamp(15px,1.45vw,24px) var(--serif);letter-spacing:.19em}
-#time{display:block;font:550 clamp(10px,.82vw,14px) system-ui;color:#c8eee9;letter-spacing:.22em;margin-bottom:4px}
 header nav{display:flex;align-items:center;gap:8px;margin-left:auto}
 header nav button{display:flex;align-items:center;justify-content:center;min-width:40px;height:40px;padding:0 11px;border-radius:22px;border:1px solid #bed9e455;background:#04112188;gap:7px;font-size:12px;letter-spacing:.08em}
 header nav button:hover{background:#123048}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
-#say{position:absolute;bottom:var(--bottom);left:max(8%,(100% - 1280px)/2);right:10%;z-index:2;text-shadow:0 2px 5px #020716,0 1px 10px #020716;font-family:var(--serif);pointer-events:none}
-#who{color:var(--sun);letter-spacing:.24em;font-size:clamp(15px,1.45vw,24px);display:flex;align-items:center;gap:16px;font-weight:600}
-#who:empty{display:none}
-#who:after{content:'';width:8em;height:1px;background:linear-gradient(90deg,currentColor,transparent)}
-#words{margin:.48em 0 0;letter-spacing:.08em;line-height:1.7;font-size:clamp(18px,2vw,34px);font-weight:600;line-break:strict;text-wrap:pretty}
-.thought #who,.thought #words{color:var(--ice)}
-#foot{bottom:3%;justify-content:flex-end}
-#more{display:flex;gap:9px;align-items:center;height:42px;font-size:13px;letter-spacing:.1em;color:#d9e9f4;text-shadow:0 1px 6px #020712}
-#more:after{content:'';width:7px;height:7px;border:solid var(--ice);border-width:0 2px 2px 0;transform:rotate(45deg);animation:rec 1.7s infinite}
 #progress{position:absolute;bottom:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,#89e5eaac);transform-origin:left;z-index:2}
 #act{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);z-index:3}
 @media(min-aspect-ratio:4/3){
@@ -103,26 +100,24 @@ h1 span{display:block;margin-top:.55em;color:var(--ice);font-size:.48em;letter-s
 #ending a{color:#d0e3ea;font-size:14px;letter-spacing:.08em;margin-top:22px;text-underline-offset:.5em}
 @media(max-aspect-ratio:4/3){
  #picture{top:46%}
- #say{bottom:10%;left:6%;right:6%}
  #act,#mission{bottom:8%}
  #stage{background:linear-gradient(#040c1bc9,transparent 22%,transparent 61%,#020a1adb 84%,#020716)}
 }
 @media(max-aspect-ratio:1/1){
  #picture{top:44%}
- #say{bottom:auto;top:calc(44% + 28.125vw + 2vh)}
- #words{font-size:clamp(17px,4vw,24px);line-height:1.65}
  #act,#mission{bottom:12%}
  #stage,main.wait #stage{background:linear-gradient(#030914aa,transparent 18%,transparent 72%,#04091ac9)}
 }
 @media(max-width:660px),(max-height:540px){
- #time{font-size:10px}
- #place{font-size:14px}
- nav{gap:5px}
+ header nav{gap:5px}
  header nav button{min-width:36px;height:36px;padding:0 8px}
  nav span{display:none}
  #action:after{display:none}
- #who{font-size:14px}
  .spot{min-height:40px;min-width:25%;font-size:12px}
+}
+@media(max-width:360px){
+ header nav{gap:3px}
+ #place{letter-spacing:.05em;font-size:12px}
 }
 @media(max-width:540px){
  #pa #echo{left:-1.2em;white-space:normal;width:10em;line-height:1.45;text-wrap:balance}
@@ -133,55 +128,122 @@ h1 span{display:block;margin-top:.55em;color:var(--ice);font-size:.48em;letter-s
  #pa #echo{white-space:normal;width:9em;line-height:1.6;text-wrap:balance}
 }
 @media(max-height:540px) and (orientation:landscape){
- #say{bottom:6%;left:5%;right:12%}
- #words{font-size:16px;margin-top:3px;line-height:1.45}
  #act,#mission{bottom:5%}
  #action{min-height:44px}
- #foot{bottom:1.5%}
- #more{font-size:11px}
  header{top:2%}
  #record{inset:17% 4% 10%}
 }
 @media(pointer:coarse){#action:after,.spot b{display:none}}
 @media(prefers-reduced-motion:reduce){*,:before,:after{animation:none!important}}
-#cover{position:fixed;inset:0;display:grid;place-items:center;width:50%;text-align:center;text-shadow:0 2px 14px #021324}
-#cover:before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg, #021023c9,#03152a66 35%,transparent 68%),linear-gradient(0deg,#03122299,transparent 35%),url(art/story-road.webp) center/cover}
-#cover h1{font-size:min(7vw,10dvh,106px);margin:2vh 0 0}
-#cover>div{height:82%;display:flex;align-items:center;flex-direction:column;justify-content:flex-start}
-#cover nav{margin-top:auto}
-#cover small{display:flex;align-items:center;justify-content:center;gap:1.4em;letter-spacing:.38em;font:500 clamp(11px,1vw,16px) system-ui;color:#f3dbb5}
+#cover{position:fixed;inset:0;text-align:center;text-shadow:0 2px 12px #021324;background:linear-gradient(90deg,#011024ba,transparent 49%),url(art/title-river.webp) 25% 50%/cover}
+#cover>div{width:42%;height:100%;padding:5dvh 0;display:flex;align-items:center;flex-direction:column;justify-content:center}
+#cover h1{margin:0;width:min(37vw,83dvh);text-indent:0;font-size:16px}
+#cover h1 img{width:100%;height:auto;display:block;filter:drop-shadow(0 3px 8px #00142f)}
+#cover small{display:flex;align-items:center;justify-content:center;gap:1.4em;letter-spacing:.38em;font:500 clamp(11px,1vw,16px) system-ui;color:#f3dbb5;margin:2dvh auto 8dvh}
 #cover small:before,#cover small:after{content:'';height:1px;width:4em;background:linear-gradient(90deg,transparent,#f7ce94)}
 #cover small:after{transform:scaleX(-1)}
-#begin{display:block;margin:auto;font:600 clamp(17px,1.55vw,24px) var(--serif);letter-spacing:.23em;text-indent:.23em;min-height:48px;padding:.65em 2.6em;border-block:1px solid #b4f5f4a8;background:linear-gradient(90deg,transparent,#1b586f99,transparent)}
-#begin:hover{background-color:#22627b66}
-#listen,#finalSound{margin-top:1.4vh;min-height:44px;font-size:14px;color:#d1edfa;letter-spacing:.12em}
-#listen{display:block;margin-inline:auto;min-width:90px}
-@media(max-aspect-ratio:1/1){
- #cover{width:100%;display:block}
- #cover:before{background:url(art/story-road.webp) center/cover;filter:blur(24px) brightness(.33);transform:scale(1.12)}
- #cover:after{content:'';position:fixed;inset:0;z-index:-1;background:url(art/story-road.webp) center/cover;top:50%;height:min(45dvh,76vw);transform:translateY(-50%);mask-image:linear-gradient(transparent,#000 14%,#000 84%,transparent)}
- #cover small{margin-top:6dvh}
- #cover h1{font-size:min(12vw,8dvh);margin-top:1.6dvh}
- #cover nav{position:absolute;bottom:3dvh;width:100%}
+#cover nav{width:min(310px,36vw);font:600 clamp(16px,1.55vw,24px) var(--serif)}
+#cover nav button{display:block;width:100%;letter-spacing:.12em;min-height:46px;border-block:1px solid #b4f5f480;background:linear-gradient(90deg,transparent,#184966df,transparent)}
+#cover nav button:hover,#cover nav button:focus-visible{color:#fff4d2;background-color:#22627b99}
+#resumeMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:1dvh}
+#resumeMenu button{color:var(--ice);white-space:nowrap;letter-spacing:.04em}
+#cover.chapters>div{padding:3dvh 0}
+#cover.chapters h1{width:min(33vw,50dvh)}
+#cover.chapters small{margin:1.5dvh auto}
+#cover.chapters nav{width:min(34vw,21em);font-size:clamp(14px,1.4vw,22px);display:flex;flex-direction:column;gap:clamp(2px,.6dvh,10px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b4f5f480 transparent;padding:6px;scroll-padding:6px}
+#cover.chapters nav>*{flex:none}
+#cover.chapters nav button{min-height:clamp(35px,5.8dvh,58px);border-color:#a3def052;border-top:0;background:linear-gradient(90deg,transparent,#071e36ed 20% 80%,transparent)}
+#cover.chapters nav button:hover,#cover.chapters nav button:focus-visible{background-color:#206783}
+#cover.chapters nav #resumeMenu{margin:0}
+#coverExtras{display:flex;position:fixed;bottom:3dvh;right:3vw;gap:8px}
+#cover #coverExtras button{display:flex;align-items:center;justify-content:center;gap:.4em;position:static;min-height:42px;padding:0 1em;border-radius:24px;border:1px solid #b8fff47a;background:#04152add;font:14px system-ui;white-space:nowrap}
+#cover #coverExtras button:hover{background:#1e4961}
+#cover #quitGame{position:fixed;top:3dvh;right:3vw;min-height:40px;padding:0 1em;border-radius:24px;border:1px solid #b8fff47a;background:#04152add;font:14px system-ui}
+#cover #quitGame:hover{background:#513044}
+@media(orientation:portrait){#cover #quitGame{top:1dvh;right:2vw;font-size:12px;min-height:32px}}
+#finalSound{margin-top:1.4vh;min-height:44px;font-size:14px;color:#d1edfa;letter-spacing:.12em}
+@media(max-width:840px),(max-height:540px){
+ #cover nav,#cover.chapters nav{width:42vw;font-size:clamp(12px,2.6vw,15px)}
+ #cover>div{width:46%}
+ #cover nav button{letter-spacing:0}
+ #coverExtras{gap:4px;right:1vw}
+ #cover #coverExtras button{font-size:12px;padding:0 7px;min-height:34px}
 }
-@media(max-height:440px){#ending a{margin-top:10px}#cover h1{margin:1vh 0 0}#cover>div{height:92%}}
+@media(orientation:landscape) and (max-aspect-ratio:5/4){#cover{background-position:40% center}}
+@media(orientation:landscape) and (max-width:470px){#coverExtras{display:grid;grid-template-columns:1fr 1fr}}
+@media(orientation:portrait){
+ #cover{background:linear-gradient(transparent 50%,#041125 74%),url(art/title-sky.webp) center min(0px,52dvh - 99vw)/max(100vw,52dvh) auto no-repeat,#041125}
+ #cover>div,#cover.chapters>div{width:100%;padding:3dvh 0 calc(5dvh + 36px)}
+ #cover h1,#cover.chapters h1{width:min(76vw,46dvh)}
+ #cover small,#cover.chapters small{margin:1dvh auto auto}
+ #cover nav,#cover.chapters nav{width:min(90vw,350px);max-height:30dvh;font-size:15px}
+ #coverExtras{right:50%;transform:translateX(50%);bottom:2dvh}
+}
+@media(orientation:portrait) and (min-aspect-ratio:2/3){
+ #cover{background:linear-gradient(#041125 19%,transparent 35% 53%,#041125 72%),url(art/title-river.webp) 82% 40%/auto 54dvh no-repeat,#041125}
+}
+@media(max-height:440px){#ending a{margin-top:10px}}
+#creditsDialog{width:min(92vw,640px);max-height:90dvh;padding:0;color:#f2f7ff;background:#09192a;border:1px solid #82c7d577;border-radius:16px;overscroll-behavior:contain}
+#creditsDialog::backdrop{background:#010917d9}
+#creditsDialog form{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:12px 6%;background:#10273b;border-bottom:1px solid #82c7d544}
+#creditsDialog h2{margin:0;font:600 21px var(--serif);letter-spacing:.1em}
+#creditsDialog button{padding:8px;color:var(--ice)}
+#creditsDialog article{padding:0 6% 1.6em;font-size:clamp(14px,2vw,16px);line-height:1.8}
+#creditsDialog h3{font:600 18px var(--serif);color:var(--sun);margin:1.5em 0 .5em}
+#creditsDialog p{margin:.6em 0}
+#creditsDialog dt{color:var(--ice);margin-top:.8em}
+#creditsDialog dd{margin:0}
 </style>
 <section id="cover">
  <div>
+  <h1><img src="art/title-logo.webp" width="1280" height="520" alt="君の呼び声 ―雨の足音―" fetchpriority="high"></h1>
   <small>体験版</small>
-  <h1>君の呼び声<span>―雨の足音―</span></h1>
   <nav aria-label="タイトル">
+   <div id="resumeMenu" hidden>
+    <button id="resume">つづきから</button>
+    <button id="load" aria-haspopup="dialog">ロード</button>
+   </div>
    <button id="begin">はじめる</button>
-   <button id="listen" aria-pressed="true">音 ON</button>
   </nav>
+  <button id="quitGame" hidden>ゲームを終了</button>
+  <div id="coverExtras">
+  <button id="listen" aria-pressed="true">音 ON</button>
+  <button id="coverMix" data-mix aria-haspopup="dialog">設定</button>
+  <button id="openAlbum" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="15.5" cy="9.5" r="1.5"/><path d="m3 16 5-5 5 5 3-3 5 5"/></svg>アルバム</button>
+  <button id="openCredits" aria-haspopup="dialog">クレジット</button>
+  </div>
  </div>
 </section>
+<dialog id="creditsDialog" aria-labelledby="creditsHeading">
+ <form method="dialog"><h2 id="creditsHeading">クレジット</h2><button autofocus>閉じる</button></form>
+ <article>
+  <h3>企画・原案・ディレクション</h3>
+  <p>nodchip</p>
+  <p>制作者の nodchip が作品の方向性を決め、物語やゲームの仕組みを考え、試遊を重ねながら、どの文章・絵・演出を採用するか判断しました。</p>
+  <h3>生成AIの利用について</h3>
+  <dl>
+   <dt>企画・シナリオ・ゲームデザイン</dt>
+   <dd>ChatGPT と Codex を使い、物語の構成や台詞、戦闘の仕組みを練りました。</dd>
+   <dt>キャラクター・背景・イベントイラスト</dt>
+   <dd>OpenAI の画像生成ツールで、人物や風景を描き、表情や構図を調整しました。</dd>
+   <dt>音楽・効果音</dt>
+   <dd>Sound でピアノ曲や戦闘曲などの劇伴と、一部の足音<span id="shutterCredit" hidden>、シャッターを叩く音</span>を生成しました。雨音や戦闘音には Web Audio API による合成音も使っています。</dd>
+   <dt>プログラム・動作確認</dt>
+   <dd>Codex を使ってゲームを実装し、画面表示や操作を検証しました。シナリオの初見レビューや模擬試遊にも AI を活用しました。</dd>
+  </dl>
+  <h3>開発環境・使用ツール</h3>
+  <p>HTML、CSS、JavaScript、Canvas、Web Audio API<br>Node.js、FFmpeg、Microsoft Edge</p>
+  <p id="runtimeCredits" hidden>Windows版は Electron と、LGPL 2.1 以降の条件で提供される FFmpeg のライブラリを使用しています。ゲームフォルダーにライセンス（LICENSE、LICENSES.chromium.html）を収録しています。FFmpeg のソースについては「遊び方.txt」をご覧ください。</p>
+  <h3 lang="en">Special Thanks</h3>
+  <p>これまでに出会い、創作のきっかけを与えてくれた、すべての作品とその作り手の皆さまへ。</p>
+ </article>
+</dialog>
 <main hidden>
- <div id="ambient"></div>
  <div id="picture">
   <img class="layer" alt="" id="scene">
   <canvas id="drops" width="1280" height="720" aria-hidden="true"></canvas>
   <canvas id="stream" width="1280" height="720" aria-hidden="true"></canvas>
+  <div id="platformShade" hidden aria-hidden="true"></div>
   <div id="light" hidden></div>
   <div id="record" hidden>REC</div>
   <div id="soundspots" hidden>
@@ -197,14 +259,17 @@ h1 span{display:block;margin-top:.55em;color:var(--ice);font-size:.48em;letter-s
  <header>
   <div id="place"><span id="time"></span><span id="where"></span></div>
   <nav aria-label="物語の再生">
+   <button id="save" title="記録" aria-label="記録" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>記録</span></button>
+   <button id="log" title="バックログ" aria-label="バックログ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H10l-5 4v-4H3ZM7 9h10M7 13h6"/></svg><span>ログ</span></button>
    <button id="sound" aria-label="音楽と効果音" aria-pressed="false" title="音楽と効果音">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l6-5v16l-6-5H4Z"/><path id="waves" d="m17 10 5 5m0-5-5 5"/></svg><span id="sfx">音 OFF</span>
    </button>
+   <button data-mix aria-label="設定" aria-haspopup="dialog" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4M8 4h4v6H8zM13 14h4v6h-4z"/></svg><span>設定</span></button>
    <button id="auto" title="自動送りにする" aria-label="自動送りにする" aria-pressed="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 5l11 7-11 7Z" stroke-width="3"/></svg><span id="state">手動</span>
    </button>
-   <button id="skip" title="次の操作まで進む" aria-label="次の操作まで進む">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 8 6-8 6zM12 6l8 6-8 6z"/></svg><span>SKIP</span>
+   <button data-menu title="メニュー (Esc)" aria-label="メニュー" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><span>メニュー</span>
    </button>
   </nav>
  </header>
@@ -219,20 +284,28 @@ h1 span{display:block;margin-top:.55em;color:var(--ice);font-size:.48em;letter-s
   <button id="again">もう一度遊ぶ</button>
   <a href="battle.html">戦闘を練習する</a>
   <button id="finalSound" aria-pressed="false">音 OFF</button>
+  <button data-mix aria-haspopup="dialog">設定</button>
  </div>
 </main>
+<script src="backlog.js"></script>
+<script src="album.js"></script>
+<script src="save.js"></script>
+<script src="score.js"></script>
+<script src="menu.js"></script>
 <script>
 const $=id=>document.getElementById(id), main=document.querySelector('main')
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
 const announcement='まもなく、二番線に、電車がまいります。'
 const platformNotice='黄色い線の内側までお下がりください。'
 const places={
+ fridge:['07:15','雨宮家'],
  breakfast:['07:15','雨宮家'],family:['07:15','雨宮家'],edit:['18:32','大学・編集室'],
  commute:['18:40','大学から駅へ'],return:['19:19','澪京駅'],saved:['19:16','澪京駅'],
  road:['19:36','川沿いの並木道'],gate:['19:48','雨宮家・門前'],human:['19:48','雨宮家・門前'],
  chair:['19:51','雨宮家'],promise:['19:53','雨宮家']
 }
 const descriptions={
+ fridge:'冷蔵庫に貼られたクレヨン画。女の子を四匹の生き物が囲み、隅に白い犬がいる。',
  dream:'雨に濡れた小さな手が、もう一つの手に届きそうだ。',
  breakfast:'スマホに映る父、母、兄、妹。真ん中の椅子だけが空いている。',
  family:'母が澪の手を包み、五人で笑う。',edit:'編集室で朝の映像を再生する澪。',
@@ -247,6 +320,7 @@ const descriptions={
  voice:'白い獣を見つめる澪。',
  safe:'階段の前で子供の手を取る駅員。',search:'ホームの左にスピーカー、右にベンチ。',
  under:'仕切りの向こう側で、乗客が足首を押さえている。',
+ support:'澪がけがをした乗客の手を取り、肩を貸す。',
  rescue:'澪が乗客に肩を貸す。頭上に紫の蝶。',saved:'ベンチに座った乗客に駅員が付き添う。澪が玲央に笑いかける。',
  road:'澪が赤い靴ひもを結び直すのを白い獣が待っている。',
  gate:'玄関の灯りの下で澪が白い獣を見下ろす。胸のオパールが輝く。',
@@ -255,56 +329,53 @@ const descriptions={
  promise:'母が手袋を添えて玲央の手を包み、父が二人を見守っている。'
 }
 // 時間は秒。操作を待つカットには再生時間を持たせない。
+// 旧版で統合前の行を読んでいた場合は、まとめたページから再開する。
+const mergedInto={6:5,10:12,11:12,18:19,23:22,29:30,32:31,38:39,44:43}
 const scenes=[
  ['dream',6.8,'幼い澪','ソラぁ……こっち、きて。'],
  ['dream',3.8,'','雨の中、小さな澪が手を伸ばす。指先が、あと少し届かない。'],
  ['dream',2.9,'幼い澪','ひとり、やだよぉ……。'],
  ['dream',4,'','ぺた、ぺた、ぺたっ。小さな足音が駆け寄ってくる。澪はいつも、そこで目を覚ます。','footsteps'],
  ['card',2.6,'現在　朝 7時15分','雨宮家の食卓'],
- ['breakfast',4.8,'','大学の課題は「わたしの一日」。澪は朝ごはんの席で、家族にスマホを向けた。'],
- ['breakfast',2.6,'妹','ねえ、お姉ちゃんは？'],
- ['breakfast',2.3,'澪','撮ってるよ。'],
- ['breakfast',3.4,'妹','だって、お姉ちゃんの一日でしょ？'],
+ ['fridge',4.8,'','大学の課題「わたしの一日」。澪のスマホにまず映ったのは、冷蔵庫の絵。空飛ぶクジラと雲と、小さな白い犬。'],
+ ['fridge',3.6,'澪','お母さん、私が小さいときに描いたやつ、まだ貼ってるの？'],
+ ['breakfast',3.8,'母','だって、好きなんだもん。'],
+ ['breakfast',3.8,'','澪は笑って、食卓を囲む父と母、兄と妹にスマホを向けた。'],
+ ['breakfast',3.4,'妹','お姉ちゃんの一日なのに、本人が映ってないじゃん。'],
  ['breakfast',2.9,'父','ああ、そりゃそうだ。ほら、ここ。','chair'],
  ['family',4.4,'','父が椅子を引く。澪はスマホを棚に立てかけて、家族の真ん中に滑り込んだ。'],
  ['family',3.1,'母','あら、手、冷たい。'],
  ['family',2.9,'澪','ちょっと、もう回ってるってば。'],
 
  ['card',2.6,'同じ日の夕方　18時32分','大学の編集室'],
- ['edit',3.5,'','澪は朝の映像を少し巻き戻した。'],
- ['edit',3.7,'','椅子を引く音。そのすぐあとに、五人の笑い声。','chair'],
+ ['edit',3.7,'','朝の映像を巻き戻す。椅子を引く音のあとに、五人の笑い声。','chair'],
  ['edit',2.8,'澪','……ここは、切らないでおこう。'],
  ['edit',3.7,'母からのメッセージ','今夜はカレー。お鍋、もう半分ないよ。'],
- ['commute',3.9,'','「私の分とっといて！」と返して、澪は大学を出た。'],
- ['commute',4.1,'','駅へ続く坂を下りると、高架の上を一本、電車が通り過ぎた。'],
+ ['commute',3.9,'','「私の分とっといて！」と返して大学を出る。駅へ下る坂道で、高架を走る電車の音がした。'],
 
  ['card',2.6,'帰り道　18時51分','澪京駅　二番線'],
  ['crowd',4,'','帰りの電車を待つ列は、階段の下まで延びていた。'],
  ['crowd',3.8,'構内放送',announcement],
  ['line',4,'','隣で、黄色い雨合羽の子が、お母さんの袖につかまっていた。'],
  ['line',2.8,'子供','おかあさん、屋根あるのに、なんで雨ふるの？'],
- ['line',3.4,'','ぽつり。澪の頬にも、冷たいものが当たった。'],
  ['line',3.9,'構内放送','まもなく、二番線に……二番線に……二番線に……','stutter'],
- ['veil',4.4,'','子供の手から母親の袖がすり抜けた。二人の間に、幕のような雨が降りしきる。'],
- ['veil',4.2,'','向こうに人の列が透けて見える。こんなに近いのに、話し声が聞こえない。'],
+ ['veil',4.4,'','子供の手から母親の袖がすり抜けた。二人の間に雨の幕が下り、すぐそばの人の声も聞こえなくなった。'],
  ['veil',3.6,'構内放送','電車が、まいり……まいり――','breakup'],
  ['lost',4.1,'','声が途切れた。雨の向こうにいた母親も、電車を待つ人の列も、消えていた。'],
  ['lost',3.2,'構内放送','……す。','tail'],
  ['lost',3.7,'','最後のひと音だけが、足もとの水たまりから聞こえた。'],
  ['lost',2.6,'子供','……おかあさん？'],
- ['lost',4,'','電車は来ない。見えるのは、さっきの子の黄色い背中だけだ。'],
  ['lost',3.6,'','レールを打った雨が、落ちてきた空へ戻っていく。','rise'],
  ['feathers',3.9,'','空中でいくつもの黒いしずくが連なり、一枚の長い羽になった。'],
- ['feathers',3.1,'','また一枚。重なるたびに、ホームの灯りが陰っていく。'],
+ ['feathers',3.1,'','また一枚。重なるたびに、ホームの灯りが陰っていく。','dim'],
  ['wing',4.1,'','線路の上に巨大な黒い鳥が翼を広げた。金色の目が、黄色い雨合羽を捉えた。'],
- ['danger',3.8,'','澪は子供の腕を引き、覆いかぶさった。背中すれすれで、翼が風を切る。'],
- ['danger',3.6,'','小さな手が、澪の濡れた袖をぎゅっとつかんだ。'],
- ['dream',3.7,'','その指の震えに、澪は今朝の夢を思い出した。雨の中、必死に伸ばした手。'],
+ ['danger',3.8,'','澪は子供に覆いかぶさった。小さな手が澪の袖をつかむ。背中すれすれで翼が風を切った。'],
+ ['dream',5,'','その指の震えに、今朝の夢がよみがえった。幼い頃、泣きながらソラを呼ぶと、いつも駆けてきてくれた。'],
  ['dream',2.9,'澪','あの足音が、また聞きたい。'],
  ['danger',2.2,'子供','……こわい。'],
  ['danger',2.6,'澪','ソラ、助けて！'],
 
- ['summon',3.2,'','ぺた、ぺた、ぺたっ。雨音にまじって、あの足音がした。','footsteps'],
+ ['danger',3.2,'','ぺた、ぺた、ぺたっ。雨音にまじって、あの足音がした。','footsteps'],
  ['summon',4,'','澪の足もとで光が集まり、小さな白い獣が姿を現した。'],
  ['paws',3.4,'','白い獣が前脚を踏ん張る。二人の背中に、黒い翼が迫る。'],
  ['paws',0,'澪の前に飛び出す'],
@@ -315,24 +386,28 @@ const scenes=[
  ['voice',3.2,'子供','お姉ちゃん、この子、なんていうの？'],
  ['voice',2.8,'白い獣','〈玲央って呼んで〉'],
  ['voice',3.2,'','子供はまだ答えを待っている。澪にだけ、声が届いたらしい。'],
+ ['voice',3.5,'澪','……玲央、だって。'],
+ ['voice',4.3,'','呼んだのはソラだったのに。玲央。どこかで聞いたような気がした。'],
+ ['voice',3.2,'澪','私、澪。……玲央、ありがとう。'],
+ ['shield',3.6,'','階段の方で「こっちだよ！」と駅員の声がした。澪は子供の背中をそっと押した。'],
  ['shield',3.6,'','また、翼が風を切った。羽先に金色のしずくが膨らむ。','oath'],
  ['crow'],
 
  ['safe',3.6,'','玲央が黒い鳥を退けた。ばらばらになった羽が雨に戻っていく。'],
- ['safe',3.4,'','階段のところで、駅員が子供の手を握っている。'],
+ ['safe',3.4,'','雨の切れ間から、階段のところにいる駅員が見えた。黄色い雨合羽の子の手を握っている。'],
  ['safe',3.1,'子供','お母さん、さっきまで、ここにいたの。'],
  ['safe',3.2,'駅員','そうか。手、つないでようね。一緒に捜そう。'],
  ['search',3.4,'','階段を下りる足音に、またあの放送が重なった。'],
  ['search',3.8,'構内放送',announcement],
  ['search',3.8,'構内放送',platformNotice],
- ['search',4.3,'','放送が終わっても、苦しそうな息づかいが続く。玲央の耳がぴくりと動いた。'],
+ ['search',4.3,'','放送が終わり、ホームが静まった。誰かがせきこんで、苦しそうに息を継いだ。玲央の耳がぴくりと動いた。'],
  ['search',4.2,'','玲央の左にはスピーカー。右には、すりガラスの仕切りに沿ってベンチが並んでいる。'],
  ['search',0,'耳を澄ます'],
  ['under',4.1,'','玲央がベンチの下をくぐると、仕切りの向こうに、足首を押さえて座り込む女性が見えた。'],
  ['under',3.5,'玲央','〈澪、あの人だ。咳をしてたの〉'],
  ['under',3.6,'','澪は仕切りの端から回り込み、女性の隣に膝をついた。'],
- ['rescue',3.2,'乗客','ごめんなさい。立てると思ったんだけど……。'],
- ['rescue',2.6,'澪','いいんです。つかまってて。'],
+ ['support',3.2,'乗客','ごめんなさい。立てると思ったんだけど……。'],
+ ['support',2.6,'澪','いいんです。つかまってて。'],
  ['rescue',4,'','澪が女性に肩を貸したとき、頭上で大きな蝶が紫の翅を開いた。'],
  ['rescue',3.6,'','翅の目玉模様に、鳥の羽先と同じ金色の光が灯った。玲央が二人の前に立つ。'],
  ['butterfly'],
@@ -341,46 +416,87 @@ const scenes=[
  ['saved',3.8,'','駅員がベンチに腰かけた女性の足に包帯を巻いている。'],
  ['saved',3.5,'乗客','ありがとう。……聞こえたんだね、私の声。'],
  ['saved',3.2,'澪','うん。この子、耳がいいみたい。'],
- ['veil',3.7,'','雨の幕が薄れていく。向こうから、さっきまで聞こえなかった話し声が戻ってきた。','reunion'],
+ ['return',3.7,'','雨の幕が薄れていく。向こうから、さっきまで聞こえなかった話し声が戻ってきた。','reunion'],
  ['return',3.4,'','屋根の下の雨がやんだ。列の先頭で、男の人が腕時計を見た。'],
  ['return',3.2,'澪','あの……さっき、線路の上に、大きな鳥が……。'],
  ['return',3.8,'乗客の男性','鳥？　ずっとこっちを見てたけど、何も飛んでなかったよ。'],
- ['return',3.2,'','階段のほうで、黄色い長靴がぱたぱたと鳴った。'],
+ ['return',5.6,'','雨の向こうに消えた母親が、さっきと同じ柱のそばで、子供の名前を呼んでいた。階段のほうから黄色い長靴が駆けてくる。'],
  ['line',2.4,'子供','おかあさん！','reunion'],
- ['line',3.7,'母親','どこ行ってたの。もう……手、離さないでね。','reunion'],
+ ['line',3.7,'母親','ずっとここで捜してたんだよ。……もう、手、離さないでね。','reunion'],
  ['card',2.6,'その夜　19時36分','川沿いの並木道'],
  ['road',4,'','駅を出て、川沿いを歩いた。澪が靴ひもを結び直すと、白い獣も足を止めた。'],
  ['road',2.7,'玲央','〈家まで送るよ〉'],
  ['road',2.4,'澪','そのあとは？'],
  ['road',2.9,'玲央','〈……考えてなかった〉'],
  ['road',3.5,'','澪はしばらく玲央の顔を見て、それから家に電話をかけた。'],
- ['road',4.2,'澪','お父さん？　カレー、もう一人分ある？'],
+ ['road',5.3,'澪','お父さん？　駅でね、ちょっと手伝ってくれた子がいて。うちに連れて帰ってもいい？　びしょ濡れなの。'],
  ['card',2.6,'その夜　19時48分','雨宮家の門前'],
- ['gate',3.6,'澪','お父さん、大学の友達が来ると思ってるみたい。'],
+ ['gate',3.6,'澪','お父さん、「大学のお友達か」って。返事に困っちゃった。'],
  ['gate',3.2,'澪','……あの鳥のこと、言ったら明日から駅までついてきそう。'],
  ['gate',3.1,'玲央','〈……人の姿のほうがいい？〉'],
  ['gate',2.5,'澪','え、なれるの？'],
  ['gate',0,'人の姿になる'],
  ['human',4.4,'','門灯の下に、白いパーカーを着た青年が立っていた。玲央の胸の石が、ファスナーの先で揺れる。','change'],
  ['human',3,'澪','……背、高いんだ。'],
- ['human',3.2,'澪','ただいま。さっき電話で話した、玲央。'],
- ['human',4.1,'澪','駅で迷子の子がいてね。駅員さんが来るまで、一緒にいてくれたの。'],
- ['human',3.3,'澪','私も、ちょっと心細かったから。'],
+ ['card',2.6,'19時49分','雨宮家の玄関'],
+ ['human',4.1,'澪','ただいま。電話で話した玲央。駅で迷子の子と一緒に、駅員さんを待ってくれたの。'],
+ ['human',3.6,'澪','帰りもここまで送ってくれて。……ねえ、玲央、よかったらごはん食べていかない？'],
  ['human',3.2,'父','そうか。澪に付き合ってくれて、ありがとう。'],
- ['human',3.3,'','母の目が、玲央の胸元で一瞬止まった。'],
- ['human',3.1,'母','ふたりとも、冷えたでしょう。上がって。'],
+ ['human',4.2,'','母の目が、玲央の胸元で一瞬止まった。「冷えたでしょう」と、二人を家に招き入れた。'],
+ ['card',2.6,'19時51分','雨宮家の食卓'],
  ['chair',3,'父','辛いの、平気かい？　うちのカレー、けっこう辛いよ。','chair'],
  ['chair',3.7,'','父がもう一脚、椅子を引いた。朝の映像と、同じ音がした。'],
- ['chair',3.1,'','澪は足りないコップを取りに台所へ立った。'],
+ ['chair',3.8,'','玲央が上着のファスナーをつまみ損ねた。指をこすり合わせて、もう一度、手をかける。'],
+ ['chair',5.4,'','澪はコップを取りに台所へ立った。洗いかごに伏せてあった六人分を、ひとつずつ拭いた。'],
  ['black',3.2,'','戻ってきて、戸に手をかけたときだった。'],
  ['black',3,'父','娘をよろしく頼む。'],
  ['black',3,'玲央','はい、約束します。'],
- ['promise',5,'','戸を開けると、母が手袋ごと、玲央の手を包んでいた。'],
+ ['promise',4.2,'','戸を開けると、母が玲央の手に、片方ずつ毛糸の手袋をはめていた。'],
+ ['promise',3.3,'母','指、動かせる？'],
+ ['promise',3.7,'','玲央がゆっくりと手を握って、開いた。母はその手を両手で包んだ。'],
  ['end']
 ]
-let index=-1,auto=false,clock,frame,speed='1',listening=false,found=false
-const plates={breakfast:'breakfast-lion',family:'family-lion',shield:'shield-hug'}
-const storyPath=id=>'art/story-'+(plates[id]||id)+'.webp'
+// ローカルの通し試遊だけ、体験版の終了画面を挟まず翌朝へつなぐ。
+const localGame=false
+$('shutterCredit').hidden=!localGame
+$('runtimeCredits').hidden=location.protocol!=='yobigoe:'
+$('quitGame').hidden=location.protocol!=='yobigoe:'
+$('quitGame').onclick=()=>window.close()
+album.setup($('openAlbum'),localGame)
+$('openCredits').onclick=()=>{
+ $('creditsDialog').showModal()
+ $('creditsDialog').scrollTop=0
+}
+const fullChapter=localGame&&new URLSearchParams(location.search).get('chapter')==='1'
+
+
+// 本文を変更していないページの既読キーは旧版と共通。
+const readIds=[]
+for(let id=0;readIds.length<scenes.length;id++){
+ if(!Object.hasOwn(mergedInto,id))readIds.push(id)
+}
+if(new URLSearchParams(location.search).get('sound')==='off'){
+ $('listen').setAttribute('aria-pressed','false')
+ $('listen').textContent='音 OFF'
+}
+let index=-1,auto=false,clock,frame,speed=soundSettings.speed,listening=false,found=false
+saves.setup({local:localGame,onTitle:()=>index<0})
+function updateTitle(){
+ if(index<0)$('resumeMenu').hidden=!saves.latest()
+}
+updateTitle()
+window.addEventListener('pageshow',updateTitle)
+window.addEventListener('storage',updateTitle)
+$('resume').onclick=()=>saves.resume()
+$('load').onclick=$('save').onclick=()=>saves.open()
+function saveProgress(){
+ const [id,,,line]=scenes[index]
+ const label={dream:'澪の夢',black:'雨宮家',card:line,crow:'雨鴉との戦闘　戦闘開始',butterfly:'夜光蝶との戦闘　戦闘開始',end:'終了'}[id]||$('where').textContent
+ const spot=listening&&!$('echo').hidden?$('echo').parentElement.id:null
+ saves.record({chapter:0,label,state:{index,revision:2,fullChapter,speed,listening,found,spot,sound:!!audio}})
+}
+const plates={breakfast:'breakfast-brother-b',family:'family-brother-b',shield:'shield-hug'}
+const storyPath=id=>id==='fridge'?'art/fridge-drawing.webp':'art/story-'+(plates[id]||id)+'.webp'
 let plate='',pictureRequest
 function revealMemory(){
  const veil=$('veil')
@@ -397,24 +513,33 @@ function showPicture(id,fx){
  if(black){
    pictureRequest=null
    plate=''
-   $('ambient').style.backgroundImage='none'
    for(const img of document.querySelectorAll('.layer'))img.hidden=true
  }
  $('night').hidden=!black
  $('picture').hidden=black
- $('record').hidden=!['breakfast','family'].includes(name)
+ $('picture').classList.toggle('clearing',id==='return'&&fx==='reunion')
+ $('platformShade').hidden=fx!=='dim'&&id!=='wing'&&id!=='danger'
+ $('platformShade').classList.toggle('falling',fx==='dim'&&motion)
+ $('record').hidden=!['fridge','breakfast','family'].includes(name)
  $('light').hidden=fx!=='oath'&&fx!=='change'
  if(!$('light').hidden){
    const glow=$('light')
-   glow.style.left=fx==='oath'?'59.4%':'37%'
-   glow.style.top=fx==='oath'?'59.6%':'43%'
-   if(motion&&fx==='change')glow.animate({
-     top:['74.8%','43%','43%'],left:['41.2%','37%','37%'],
-     opacity:[1,.85,0],offset:[0,.42,1]
-   },1250)
-   if(motion&&fx==='oath')glow.animate({opacity:[0,1,.38,.9,.1]},2600)
+   glow.classList.toggle('gold',fx==='oath')
+   glow.style.left=fx==='oath'?'83%':'37%'
+   glow.style.top=fx==='oath'?'51%':'43%'
+   if(motion&&fx==='change'){
+     const gate=$('scene')
+     const x=gate.offsetLeft+gate.offsetWidth*.443
+     const y=gate.offsetTop+gate.offsetHeight*.79
+     glow.animate({
+       top:[y+'px','43%','43%'],left:[x+'px','37%','37%'],
+       opacity:[1,.85,0],offset:[0,.42,1]
+     },1250)
+   }
+   if(motion&&fx==='oath')glow.animate({scale:[.1,1.2,1],opacity:[0,1,1]},1400)
  }
- const [time,where]=places[fx==='reunion'?'return':id]||['18:51','澪京駅']
+ const entrance=id==='human'&&index>scenes.findIndex(row=>row[0]==='card'&&row[3]==='雨宮家の玄関')
+ const [time,where]=entrance?['19:49','雨宮家・玄関']:places[fx==='reunion'?'return':id]||['18:51','澪京駅']
  $('time').textContent=time
  $('where').textContent=where
  $('place').hidden=['dream','black','card','end'].includes(id)
@@ -435,7 +560,7 @@ function showPicture(id,fx){
    old.alt=''
    image.id='scene'
    old.after(image)
-   $('ambient').style.backgroundImage='url('+image.src+')'
+   if(id!=='end')album.recordPrologue(image)
    if(motion&&fx!=='block'&&requested!==0){
      image.animate({opacity:[0,1]},['end','lost','return','wing','feathers'].includes(id)?1100:400).onfinish=()=>old.remove()
    }else old.remove()
@@ -452,15 +577,18 @@ function schedule(seconds){
  cancelClock()
  if(!seconds||!auto)return
  clock=$('progress').animate({transform:['scaleX(0)','scaleX(1)']},{duration:seconds*1000})
+ clock.playbackRate=soundSettings.autoRate
  clock.onfinish=()=>go(index+1)
  if(document.hidden)clock.pause()
 }
-function go(next){
+function go(next,restored){
  cancelClock()
+
  index=next
  const [id,seconds,speaker='',line='',fx]=scenes[index]
- if(index!==0&&['card','commute','crow','butterfly'].includes(id))fadeTheme()
- if(id==='crow'||id==='butterfly'){battle(id);return}
+ listening=found=false
+ updateScore()
+ if(id==='crow'||id==='butterfly'){readSkip.stop();battle(id);saveProgress();return}
  const wait=seconds===0,ending=id==='end',card=id==='card'
  for(const el of [$('picture'),$('say'),$('veil'),$('timeline')])for(const a of el.getAnimations())a.cancel()
  $('veil').hidden=index!==0
@@ -470,7 +598,6 @@ function go(next){
    $('locationName').textContent=line
    if(motion)$('timeline').animate({opacity:[0,1]},620)
  }
- listening=found=false
  main.classList.toggle('wait',wait)
  main.classList.toggle('jump',id==='paws')
  $('soundspots').hidden=$('mission').hidden=$('echo').hidden=true
@@ -478,13 +605,22 @@ function go(next){
  $('action').textContent=wait?speaker:''
  $('say').hidden=wait||ending||card
  $('who').textContent=wait?'':speaker
- $('words').textContent=line
- $('say').classList.toggle('thought',line.startsWith('〈'))
- $('more').hidden=$('skip').hidden=$('auto').hidden=ending||wait
+ if(index===0)backlog.clear()
+ if(card||(!wait&&!ending))backlog.add(speaker,line)
+ setDialogue($('words'),line)
+ $('more').hidden=$('auto').hidden=ending||wait
+ if(ending||wait)readSkip.stop()
+ else readSkip.show(0,readIds[index]+'-'+id,speaker,line)
  $('ending').hidden=!ending
  document.querySelector('header').hidden=ending
  $('progress').hidden=ending||wait||!auto
  showPicture(id,fx)
+ if(id==='search'&&wait&&restored?.listening){
+   startListening()
+   found=restored.found===true
+   if(['pa','bench'].includes(restored.spot))listen(restored.spot)
+ }
+ saveProgress()
  ambience(id)
  if(audio&&fx==='stutter')for(const delay of [0,.43,.86])noise(1650,.19,.16,-.45,delay)
  if(audio&&fx==='breakup')noise(950,.32,.65,-.45)
@@ -493,7 +629,6 @@ function go(next){
  if(fx==='chair')chair()
  if(fx==='block')block()
  if(ending){
-   playTheme()
    if(audio)footsteps()
    if(motion)$('ending').animate({opacity:[0,1]},1600)
    if(motion)for(const el of $('ending').querySelectorAll('button,a')){
@@ -512,8 +647,8 @@ function battle(chapter){
  frame.title=chapter==='crow'?'雨鴉との戦闘':'夜光蝶との戦闘'
  frame.src='battle.html?story='+chapter
  frame.onload=()=>{
+   score.enableOnInput(frame.contentWindow,audio)
    frame.contentWindow.focus()
-   if(frame.contentDocument)frame.contentDocument.getElementById('speed').value=speed
  }
  document.body.append(frame)
 }
@@ -526,13 +661,19 @@ window.addEventListener('message',event=>{
  $('picture').hidden=true
  plate=''
  $('scene').hidden=true
- $('ambient').style.backgroundImage='none'
  frame.remove()
  frame=null
  main.inert=false
  window.focus()
  go(index+1)
 })
+function startListening(){
+ listening=true
+ $('soundspots').hidden=$('mission').hidden=false
+ $('mission').textContent='どちらに耳を向ける？'
+ $('act').hidden=true
+ for(const spot of ['pa','bench'])$(spot).setAttribute('aria-pressed','false')
+}
 function listen(at){
  const bench=at==='bench'
  const words=bench?'すみま……　ゲホッ、ゲホッ。':platformNotice
@@ -540,12 +681,16 @@ function listen(at){
  $(at).append($('echo'))
  $('echo').hidden=false
  $('echo').textContent=words
+ backlog.add('',words)
  if(motion)$('echo').animate({opacity:[0,1]},350)
  if(bench)found=true
  $('mission').textContent='ほかの音も聞いてみよう。'
  $('act').hidden=!found
  $('mission').hidden=found
  $('action').textContent='ベンチの下をくぐる'
+ // 次の Space で音を聞き直さず、表示した行動を実行する。
+ if(found)$('action').focus()
+ saveProgress()
  if(audio){
    for(const delay of [0,.31])noise(bench?620:1900,.12,.26,bench?.75:-.75,delay)
  }
@@ -555,11 +700,8 @@ function proceed(){
  const [name,seconds]=scenes[index]
  if(name==='search'&&!seconds){
    if(!listening){
-     listening=true
-     $('soundspots').hidden=$('mission').hidden=false
-     $('mission').textContent='どちらに耳を向ける？'
-     $('act').hidden=true
-     for(const spot of ['pa','bench'])$(spot).setAttribute('aria-pressed','false')
+     startListening()
+     saveProgress()
      return
    }
    if(!found)return
@@ -569,8 +711,8 @@ function proceed(){
 $('bench').onclick=()=>listen('bench')
 $('pa').onclick=()=>listen('pa')
 $('action').onclick=$('more').onclick=proceed
-$('again').onclick=()=>{setAuto(false);go(0);playTheme()}
-$('skip').onclick=()=>{
+$('again').onclick=()=>{setAuto(false);go(0)}
+gameMenu.jump=()=>{
  const next=scenes.findIndex((row,i)=>i>index&&!row[1])
  go(next)
 }
@@ -595,9 +737,33 @@ main.addEventListener('click',event=>{
  if(event.target.closest('a,button')||$('more').hidden)return
  proceed()
 })
+$('log').onclick=()=>backlog.open($('log'))
+function updateClock(){
+ if(document.hidden||document.querySelector('dialog[open]'))clock?.pause()
+ else clock?.play()
+}
+document.addEventListener('backlogchange',updateClock)
+document.addEventListener('mixchange',updateClock)
+document.addEventListener('menuchange',updateClock)
+document.addEventListener('manualreading',()=>{setAuto(false);cancelClock()})
+document.addEventListener('ratechange',()=>{
+ if(clock)clock.playbackRate=soundSettings.autoRate
+ speed=soundSettings.speed
+ if(frame)frame.contentDocument.getElementById('speed').value=speed
+ if(index>=0)saveProgress()
+})
+document.addEventListener('savechange',()=>{
+ updateClock()
+ updateTitle()
+})
+enableSpaceHold(()=>index>=0&&!frame&&!listening&&$('ending').hidden)
 document.addEventListener('keydown',e=>{
+ if(document.querySelector('dialog[open]'))return
  if(index<0){
-   if(!e.repeat&&['Space','Enter'].includes(e.code)&&!e.target.closest('button')){e.preventDefault();$('begin').click()}
+   if(!e.repeat&&['Space','Enter'].includes(e.code)&&!e.target.closest('button')){
+     e.preventDefault()
+     $($('resumeMenu').hidden?'begin':'resume').click()
+   }
    return
  }
  if(frame||e.altKey||e.ctrlKey||e.metaKey||!$('ending').hidden)return
@@ -611,29 +777,20 @@ document.addEventListener('keydown',e=>{
  }
 })
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){clock?.pause();audio?.suspend()}
- else{clock?.play();audio?.resume()}
+ updateClock()
+ if(document.hidden)audio?.suspend()
+ else audio?.resume()
 })
-// テーマは冒頭と幕切れだけ。自動送りで先に進んだ場合も自然に消す。
-let themeBuffer,themeGain
-function fadeTheme(){
- if(!themeGain)return
- themeGain.gain.setTargetAtTime(0,audio.currentTime,.38)
- themeGain=null
-}
-async function playTheme(){
- if(!audio)return
- fadeTheme()
- const ctx=audio,volume=themeGain=ctx.createGain()
- try{
-   themeBuffer??=await ctx.decodeAudioData(await (await fetch('art/footsteps.mp3')).arrayBuffer())
-   if(themeGain!==volume||ctx!==audio)return
-   const source=ctx.createBufferSource()
-   source.buffer=themeBuffer
-   volume.gain.value=.65
-   source.connect(volume).connect(ctx.destination)
-   source.start()
- }catch(error){console.warn('テーマ曲を再生できませんでした',error)}
+function updateScore(){
+ const id=scenes[index][0]
+ let cue=''
+ if(id==='dream'&&index<3)cue='memory'
+ if(['fridge','breakfast','family'].includes(id))cue='home'
+ if(['feathers','wing'].includes(id))cue='veil'
+ if(id==='crow'||id==='butterfly')cue='duel'
+ if(id==='promise')cue='kin'
+ if(id==='end')cue='theme'
+ score.play(audio,cue)
 }
 function battleCue(cue,combo){
  if(cue==='reflect'){
@@ -645,13 +802,20 @@ function battleCue(cue,combo){
      level.gain.value=0
      level.gain.linearRampToValueAtTime(.067/ratio,now+.006)
      level.gain.exponentialRampToValueAtTime(.0001,now+.64)
-     bell.connect(level).connect(audio.destination)
+     bell.connect(level).connect(soundSettings.output(audio,'effect'))
      bell.start();bell.stop(now+.65)
    }
  }else if(cue==='guard')noise(480,.72,.31)
  else if(cue==='damage')noise(160,1.45,.49)
- else if(cue==='strike')noise(2400,.38,.21)
- else if(cue==='ward'){noise(580,.42,.5);noise(1700,.19,.42,0,.09)}
+ else if(cue==='return'){
+   // 反射の鈴に続いて、しずくが遠ざかるにつれ風切り音が低くなる。
+   noise(2700,.26,.19,0,.023)
+   noise(1420,.34,.19,0,.065)
+   noise(610,.31,.16,0,.11)
+ }else if(cue==='strike'){
+   for(const delay of [0,.023,.052])noise(4400-delay*28000,.27,.135,-.32+delay*12,delay)
+   noise(830,.34,.19,.28,.049)
+ }else if(cue==='ward'){noise(580,.42,.5);noise(1700,.19,.42,0,.09)}
  else if(cue==='heal'){noise(810,.27,.68);noise(1150,.18,.56,0,.18)}
 }
 let audio,buffer,rain
@@ -666,8 +830,9 @@ function noise(hz,volume,duration,pan=0,delay=0){
  filter.Q.value=1.4
  direction.pan.value=pan
  level.gain.value=0
- source.connect(filter).connect(level).connect(direction).connect(audio.destination)
+ source.connect(filter).connect(level).connect(direction).connect(soundSettings.output(audio,duration?'effect':'rain'))
  if(duration){
+   level.gain.setValueAtTime(0,start)
    level.gain.linearRampToValueAtTime(volume,start+.02)
    level.gain.exponentialRampToValueAtTime(.0001,start+duration)
 
@@ -678,7 +843,8 @@ function noise(hz,volume,duration,pan=0,delay=0){
 }
 function ambience(id){
  if(!audio)return
- const inside=['edit','family','breakfast','human','gate','black','chair','promise','road','end']
+ if(id==='card')id=scenes[index+1]?.[0]
+ const inside=['edit','family','fridge','breakfast','human','gate','black','chair','promise','road','end']
  rain.setTargetAtTime(inside.includes(id)?.035:id==='battle'?.06:.13,audio.currentTime,.25)
 }
 function footsteps(){
@@ -695,22 +861,31 @@ function chair(){
 }
 $('sound').onclick=()=>{
  if(audio){
-   themeGain=null
+   score.play(null,'')
    audio.close()
    audio=null
  }else{
-   audio=new AudioContext()
+   audio=soundSettings.createContext()
+   if(!audio){
+     $('listen').setAttribute('aria-pressed','false')
+     $('listen').textContent='音 OFF'
+     return
+   }
+   score.enableOnInput(document,audio)
    buffer=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate)
    const channel=buffer.getChannelData(0)
    for(let i=0;i<channel.length;i++)channel[i]=Math.random()*2-1
    rain=noise(1550,0,0)
-   ambience(scenes[index][0])
-   if(index<4||scenes[index][0]==='end')playTheme()
+   if(index>=0){
+     ambience(frame?'battle':scenes[index][0])
+     updateScore()
+   }
  }
  $('sound').setAttribute('aria-pressed',!!audio)
  $('waves').setAttribute('d',audio?'M17 8q4 4 0 8M20 5q6 7 0 14':'m17 10 5 5m0-5-5 5')
  $('finalSound').setAttribute('aria-pressed',!!audio)
  $('finalSound').textContent=$('sfx').textContent=audio?'音 ON':'音 OFF'
+ if(index>=0)saveProgress()
 }
 // ホームで風に吹かれる雨と、手前の床に広がる波紋。
 let rainFrame
@@ -718,28 +893,32 @@ function rainfall(id,fx){
  cancelAnimationFrame(rainFrame)
  const ctx=$('drops').getContext('2d')
  ctx.clearRect(0,0,1280,720)
- if(!['dream','commute','crowd','line','veil','lost','feathers','wing','danger','summon','paws','shield','voice','rescue'].includes(id))return
+ if(id==='line'&&fx==='reunion')return
+ if(!['dream','commute','crowd','line','veil','lost','feathers','wing','danger','summon','paws','shield','voice','support','rescue'].includes(id))return
  const windy=['danger','paws','shield'].includes(id)
  const reach=['crowd','line'].includes(id)?560:1320
+ const drops=Array.from({length:Math.ceil(reach/9)},()=>({
+   start:Math.random()*810,x:Math.random()*reach,speed:.58+Math.random()*.58,length:6+Math.random()*20
+ }))
  function fall(time){
    if(frame)return
    ctx.clearRect(0,0,1280,720)
    ctx.strokeStyle='#cff1ff56'
    ctx.lineWidth=1.1
    ctx.beginPath()
-   for(let i=0;i<reach/9;i++){
-     let y=(i*133+time*(.64+(i%7)*.082))%810-55
+   for(const drop of drops){
+     let y=(drop.start+time*drop.speed)%810-55
      if(id==='wing'||id==='feathers'||fx==='rise')y=720-y
-     const x=(i*313)%reach+(windy?.28:.06)*(250-y)
-     const length=8+i%17
+     const x=drop.x+(windy?.28:.06)*(250-y)
+     const length=drop.length
      ctx.moveTo(x,y)
      ctx.lineTo(x-length*(windy?.28:.06),y+length)
    }
    if(windy)for(let i=0;i<22;i++){
-     const s=(time/640+i*.31)%1
-     const x=(137*i+Math.floor(time/640+i*.31)*317)%1280
-     ctx.moveTo(x+s*15,581+i*41%139)
-     ctx.ellipse(x,581+i*41%139,s*15,s*2.9,0,0,Math.PI*2)
+     const drop=drops[i],phase=time*drop.speed/640+drop.start
+     const s=phase%1,x=(drop.x+Math.floor(phase)*317)%1280,y=581+drop.start%139
+     ctx.moveTo(x+s*15,y)
+     ctx.ellipse(x,y,s*15,s*2.9,0,0,Math.PI*2)
    }
    ctx.stroke()
    rainFrame=requestAnimationFrame(fall)
@@ -788,11 +967,25 @@ $('listen').onclick=()=>{
  $('listen').textContent=on?'音 ON':'音 OFF'
 }
 $('finalSound').onclick=$('sound').onclick
-$('begin').onclick=()=>{
+function begin(state){
  $('cover').hidden=true
  main.hidden=false
- go(0)
+ if(state?.speed)speed=soundSettings.restoreSpeed(state.speed)
  if($('listen').getAttribute('aria-pressed')==='true'&&window.AudioContext)$('sound').click()
+ go(state?.index??0,state)
 }
+$('begin').onclick=()=>begin()
+const pending=saves.pending()
+if(pending?.chapter===0&&!pending.state.revision){
+ const old=pending.state.index
+ pending.state.index=readIds.indexOf(mergedInto[old]??old)
+}
+if(pending?.chapter===0&&scenes[pending.state.index]){
+ const url=new URL(location.href)
+ url.searchParams.delete('load')
+ history.replaceState(null,'',url)
+ begin(pending.state)
+}else if(new URLSearchParams(location.search).has('load'))saves.loadFailed(pending)
 </script>
+<script src="gamepad.js"></script>
 </html>

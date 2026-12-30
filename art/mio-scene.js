@@ -1,14 +1,17 @@
 // 2D作画の比較用。時刻を指定しても同じ絵と雨になるよう、再生履歴を持たない。
-window.createMioScene = async function (canvas) {
+window.createMioScene = async function (canvas, battle) {
   const ctx = canvas.getContext("2d")
-  const [station, call, reach, smile] = await Promise.all(
-    ["station-rain", "mio-call", "mio-reach", "mio-smile"].map(async name => {
-      const img = new Image()
-      img.src = "art/" + name + ".webp"
-      await img.decode()
-      return img
-    })
-  )
+  async function load(name) {
+    const img = new Image()
+    img.src = "art/" + name + ".webp"
+    await img.decode()
+    return img
+  }
+  // 戦闘時は描画済みの背景を取り込み、全身と同じ照明を原画にも適用する。
+  const [background, call, reach, smile] = await Promise.all([
+    battle ? canvas : load("station-rain"),
+    ...["mio-call", "mio-reach", "mio-smile"].map(battle?.loadActor ?? load)
+  ])
   // 時刻はカット冒頭からの秒数。少ない枚数の比較にも同じ原画を使う。
   const cuts = [
     {
@@ -33,7 +36,7 @@ window.createMioScene = async function (canvas) {
   plate.height = 720
   const bg = plate.getContext("2d")
   bg.filter = "blur(3px)"
-  bg.drawImage(station, -14, -8, 1308, 736)
+  bg.drawImage(background, -14, -8, 1308, 736)
 
   // 追加した中割りの線が一瞬だけ鋭くならないよう、他のセルと同じ解像度で描く。
   const inbetween = document.createElement("canvas")
@@ -84,7 +87,7 @@ window.createMioScene = async function (canvas) {
       ctx.scale(1.19,1.19)
     }
     ctx.drawImage(plate,0,0)
-    rain(t)
+    if (!battle || battle.rain) rain(t)
     ctx.restore()
     ctx.translate(-640,0)
     // 手首を返す中割りを呼びかけの4枚目と5枚目の間に挿入。
